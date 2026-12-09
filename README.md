@@ -21,9 +21,9 @@ Direktstart: `target\release\foto-importer.exe`. Ein portables ZIP entsteht mit
 
 * **Importieren:** Quelle wählen, Tage per Datum ansehen und per Kontrollkästchen zum
   Import auswählen, Ziel und Unterordner angeben, vollständigen Zielpfad prüfen.
-* **Sammlung wählen:** einmal links in der Seitenleiste; **Wechseln …** öffnet einen
-  anderen Ordner.
-* **Sammlung:** im Raster suchen und rechts Foto samt Metadaten prüfen.
+* **Aktive Sammlung:** links den Ordner mit deinen Fotos wählen. **Sammlung wechseln …**
+  öffnet einen anderen Ordner. Beim Start öffnet die App die letzte Hauptansicht.
+* **Fotos:** im Raster suchen und rechts Foto samt Metadaten prüfen.
   Unter **Fotos einlesen und prüfen** lassen sich vorhandene Fotos aufnehmen,
   Metadaten lesen und Dateien auf Fehler prüfen. **Filter** öffnet die Suchkriterien.
   Die Suchzeile findet auch bestätigte Personennamen. **Gesichter** und

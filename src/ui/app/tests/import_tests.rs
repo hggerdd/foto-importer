@@ -2,6 +2,27 @@
 use super::*;
 
 #[test]
+fn the_target_hint_compares_whole_folder_components() {
+    let hint = import_view::import_collection_hint;
+    assert_eq!(
+        hint(Path::new("C:/Fotos/Reisen"), "C:/Fotos"),
+        "Ziel liegt in der aktiven Sammlung"
+    );
+    assert_eq!(
+        hint(Path::new(r"\\?\C:\Fotos\Reisen"), "C:/Fotos"),
+        "Ziel liegt in der aktiven Sammlung"
+    );
+    assert_eq!(
+        hint(Path::new("C:/Fotos-Alt/Reisen"), "C:/Fotos"),
+        "Ziel liegt außerhalb der aktiven Sammlung"
+    );
+    assert_eq!(
+        hint(Path::new("C:/Fotos"), ""),
+        "Import direkt in den Zielordner möglich"
+    );
+}
+
+#[test]
 fn import_plan_stays_inside_minimum_and_default_windows() {
     for size in [[980.0, 680.0], [1280.0, 800.0]] {
         let context = egui::Context::default();

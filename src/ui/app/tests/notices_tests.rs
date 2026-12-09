@@ -76,10 +76,7 @@ fn an_error_shows_a_plain_sentence_and_keeps_the_original_in_the_history() {
 fn a_notice_belongs_to_its_view() {
     let mut app = notice_app();
     let now = std::time::Instant::now();
-    assert!(
-        app.visible_notice(now).is_some(),
-        "der Starthinweis ist global"
-    );
+    assert!(app.visible_notice(now).is_none());
     app.view = View::Settings;
     app.message("Einstellungen gespeichert".into(), false);
     assert!(app.visible_notice(now).is_some());

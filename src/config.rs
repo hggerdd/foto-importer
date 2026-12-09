@@ -404,12 +404,25 @@ pub fn model_sources(configured: &str) -> [PathBuf; 3] {
     ]
 }
 
+/// Hauptansicht, in der der nächste normale Programmstart fortsetzt.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MainView {
+    Collection,
+    Faces,
+    People,
+    #[default]
+    #[serde(other)]
+    Import,
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
     pub source: String,
     pub target: String,
     pub collection: String,
+    pub last_main_view: MainView,
     pub metadata_date: bool,
     pub dng: bool,
     pub skip_imported: bool,
@@ -468,6 +481,7 @@ impl Default for Settings {
             source: String::new(),
             target: String::new(),
             collection: String::new(),
+            last_main_view: MainView::Import,
             metadata_date: false,
             dng: false,
             skip_imported: true,

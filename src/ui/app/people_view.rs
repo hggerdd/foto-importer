@@ -18,8 +18,8 @@ impl PhotoApp {
         if self.settings.collection.is_empty() {
             self.empty(
                 ui,
-                "Wer gehört zu deiner Sammlung?",
-                "Wähle links unter „Sammlung“ einen Ordner, um Personen und ihre Beziehungen zu sehen.",
+                "Keine Sammlung gewählt",
+                "Wähle links unter „Aktive Sammlung“ den Ordner, dessen Personen du sehen möchtest.",
             );
             return;
         }

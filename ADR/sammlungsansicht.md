@@ -41,9 +41,9 @@
   (`Settings::cache_dir`, `%LOCALAPPDATA%\FotoImporter\cache`, nie in der Sammlung) und beim
   Start (und Sammlungswechsel) sofort gezeigt, bevor die Datenbank geöffnet ist, markiert mit
   „wird aktualisiert …“. Die frisch gelesene Seite ersetzt sie immer; ihre Zählungen gelten
-  nur bei gleichem Stand (sonst wird gezählt). Beim Start liest „Personen und Gesichter
-  lesen“ erst nach Seite und Zählung, damit beide nicht um die Platte konkurrieren; die
-  Ansichten „Gesichter“ und „Personen“ lesen beim Öffnen sofort.
+  nur bei gleichem Stand (sonst wird gezählt). Beim Start in „Gesichter“ oder „Personen“
+  lädt die wieder geöffnete Ansicht sofort. In den übrigen Hauptansichten liest
+  „Personen und Gesichter lesen“ erst nach Seite und Zählung.
 - **Filter ohne Entwurf:** Jede Änderung im Filterdialog fragt die Sammlung sofort neu ab
   (auf dem Worker); Datums- und Wertfelder bei Fokusverlust, Enter oder Schließen des
   Dialogs. Es gibt keinen Anwenden-Knopf und keinen Zustand „Entwurf“; der Knopf zeigt

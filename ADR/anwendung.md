@@ -67,11 +67,16 @@
   nicht in jedem Frame ab: Das Ergebnis gilt bis zu `SETUP_CHECK_INTERVAL` (5 s) und wird
   sofort neu geprüft, wenn sich Pfade oder Modellwahl ändern oder eine Installation bzw. ein
   Download endet.
-- **Navigation:** links fest, Hauptpunkte Importieren, Sammlung, Gesichter, Personen; unten
-  abgesetzt Aufgaben und Einstellungen (`NAV_MAIN`, `NAV_BOTTOM`). Die Zeitreise ist kein
+- **Navigation:** Die Seitenleiste bietet Importieren, Fotos, Gesichter und Personen.
+  Aufgaben und Einstellungen stehen unten (`NAV_MAIN`, `NAV_BOTTOM`). Die Zeitreise ist kein
   Hauptpunkt, sondern eine Ansicht der gewählten Person (siehe [Personen](personen.md)).
-- **Sammlung einmal wählen:** Die aktive Sammlung steht in der Seitenleiste (Ordnername,
-  voller Pfad im Hinweistext) mit dem einzigen Knopf zum Wechseln („Sammlung wechseln …“,
+  Der normale Start öffnet die zuletzt besuchte Hauptansicht (`last_main_view` in den
+  Arbeitsplatzeinstellungen). Ohne Eintrag öffnet sich Importieren. Aufgaben und
+  Einstellungen ändern diese Startansicht nicht. Gesichter und Personen laden beim Start
+  direkt, wenn ihre Hauptansicht wieder geöffnet wird. Der Hinweis des Quellscans beim
+  Start gehört zu Importieren.
+- **Sammlung einmal wählen:** Unter „Aktive Sammlung“ steht in der Seitenleiste der Ordnername
+  (voller Pfad im Hinweistext) mit dem einzigen Knopf zum Wechseln („Sammlung wechseln …“,
   ohne Sammlung „Sammlung wählen …“). Die Ordnerwahl prüft vor jedem Wechsel
   (`PhotoApp::choose_collection`): Importquelle, Ordner in ihr und Ordner auf einer
   Speicherkarte (ein Pfadteil `DCIM`) werden mit Fehlerhinweis abgelehnt

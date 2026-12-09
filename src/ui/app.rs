@@ -27,7 +27,7 @@ mod windows;
 
 use super::{frame_meter::FrameMeter, select, theme, thumbnails::Thumbnails};
 use crate::{
-    config::{self, Settings},
+    config::{self, MainView, Settings},
     core::{
         collection::{Collection, CollectionStatus},
         diag,
@@ -81,7 +81,7 @@ const NAV_MAIN: [(View, &str, &str); 4] = [
         "Importieren",
         "Fotos von der Karte in die Sammlung kopieren",
     ),
-    (View::Collection, "Sammlung", "Fotos suchen und ansehen"),
+    (View::Collection, "Fotos", "Fotos suchen und ansehen"),
     (
         View::Faces,
         "Gesichter",
@@ -482,17 +482,18 @@ impl PhotoApp {
                 log::warn!(target: "start", "modellbeschreibungen fehler={:?}", format!("{e:#}"));
             })
             .unwrap_or_default();
+        let restored_view = match settings.last_main_view {
+            MainView::Import => View::Import,
+            MainView::Collection => View::Collection,
+            MainView::Faces => View::Faces,
+            MainView::People => View::People,
+        };
         let mut app = Self {
             settings,
             view: View::Import,
             tasks: Vec::new(),
             history: Vec::new(),
-            notice: Some(Notice {
-                text: "Bereit für deine nächsten Erinnerungen".into(),
-                error: false,
-                view: None,
-                set: std::time::Instant::now(),
-            }),
+            notice: None,
             notice_origin: None,
             scan: Scan::default(),
             import_cache: ImportCache::default(),
@@ -605,6 +606,7 @@ impl PhotoApp {
         app.configure_backup();
         if !app.settings.source.is_empty() {
             // Eine nicht eingesteckte Karte ist beim Start kein Fehler (`source_offline`).
+            // Der Import bleibt die Herkunft dieses Hinweises.
             app.begin_scan_with(true);
         }
         // Nur für Sichtprüfungen: Ansicht und Reiter vor dem ersten Laden wählen.
@@ -621,9 +623,7 @@ impl PhotoApp {
         if let Some(mode) = person_mode {
             app.person_mode = mode;
         }
-        if let Some(view) = view {
-            app.view = view;
-        }
+        app.view = view.unwrap_or(restored_view);
         // Nur für Sichtprüfungen: Ordnerfilter vor dem ersten Laden setzen.
         if let Ok(folder) = std::env::var("FOTO_IMPORTER_FOLDER") {
             app.filters.folder = Some(folder).filter(|f| !f.is_empty());
@@ -663,8 +663,12 @@ impl PhotoApp {
         if !app.settings.collection.is_empty() {
             app.show_start_view();
             app.refresh_collection();
-            // Personen und Gesichter erst nach der Sammlung (siehe `faces_after_search`).
-            app.faces_after_search = true;
+            if matches!(app.view, View::Faces | View::People) {
+                app.refresh_faces();
+            } else {
+                // In anderen Ansichten hat die erste Fotoseite Vorrang.
+                app.faces_after_search = true;
+            }
             app.daily_backup_due = true;
         }
         // Sichtprüfung: startet z. B. "scan" gleich nach dem Öffnen (docs/validierung.md).
@@ -1695,11 +1699,6 @@ impl PhotoApp {
                         .color(theme::ACCENT),
                 );
                 ui.label(RichText::new("FOTO-IMPORTER").size(13.0).strong());
-                ui.label(
-                    RichText::new("Raum für Erinnerungen")
-                        .size(theme::MIN_TEXT)
-                        .weak(),
-                );
                 ui.add_space(18.0);
                 self.sidebar_collection(ui);
                 ui.add_space(18.0);
@@ -1740,7 +1739,7 @@ impl PhotoApp {
     /// Die aktive Sammlung in der Seitenleiste: Ordnername, voller Pfad im Hinweistext und
     /// der einzige Knopf der App, der die Sammlung wechselt.
     fn sidebar_collection(&mut self, ui: &mut egui::Ui) {
-        theme::eyebrow(ui, "SAMMLUNG");
+        theme::eyebrow(ui, "AKTIVE SAMMLUNG");
         let (name, path) = collection_caption(&self.settings.collection);
         match name {
             Some(name) => {
@@ -1929,6 +1928,13 @@ impl eframe::App for PhotoApp {
                 View::Settings => self.settings_view(ui),
             });
         self.windows(ctx);
+        match self.view {
+            View::Import => self.settings.last_main_view = MainView::Import,
+            View::Collection => self.settings.last_main_view = MainView::Collection,
+            View::Faces => self.settings.last_main_view = MainView::Faces,
+            View::People => self.settings.last_main_view = MainView::People,
+            View::Tasks | View::Settings => {}
+        }
         if let Ok(path) = std::env::var("FOTO_IMPORTER_CAPTURE") {
             ctx.request_repaint_after(Duration::from_millis(100));
             if self.capture_started.elapsed() > capture_delay() && !self.capture_requested
