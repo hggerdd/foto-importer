@@ -332,7 +332,7 @@ fn repeated_frames_reuse_large_source_selection() {
 #[test]
 fn navigation_lists_four_main_items_and_two_at_the_bottom_without_zeitreise() {
     let main: Vec<&str> = NAV_MAIN.iter().map(|(_, title, _)| *title).collect();
-    assert_eq!(main, ["Importieren", "Sammlung", "Gesichter", "Personen"]);
+    assert_eq!(main, ["Importieren", "Fotos", "Gesichter", "Personen"]);
     let bottom: Vec<&str> = NAV_BOTTOM.iter().map(|(_, title, _)| *title).collect();
     assert_eq!(bottom, ["Aufgaben", "Einstellungen"]);
     assert!(
@@ -362,6 +362,30 @@ fn navigation_lists_four_main_items_and_two_at_the_bottom_without_zeitreise() {
             "Statistik"
         ]
     );
+}
+
+#[test]
+fn restart_restores_the_last_main_view_even_after_visiting_settings() -> anyhow::Result<()> {
+    let context = egui::Context::default();
+    let creation = eframe::CreationContext::_new_kittest(context.clone());
+    let legacy: Settings = serde_json::from_str("{}")?;
+    let mut app = PhotoApp::with_settings(&creation, legacy);
+    assert_eq!(app.view, View::Import);
+    for view in [View::People, View::Settings, View::Tasks] {
+        app.open_view(view);
+        let _ = context.run(egui::RawInput::default(), |ctx| {
+            app.update(ctx, &mut eframe::Frame::_new_kittest());
+        });
+    }
+    let source = tempfile::tempdir()?;
+    let mut restored: Settings = serde_json::from_str(&serde_json::to_string(&app.settings)?)?;
+    restored.source = source.path().to_string_lossy().into_owned();
+    let mut restarted = PhotoApp::with_settings(&creation, restored);
+    assert_eq!(restarted.view, View::People);
+    let scan = restarted.tasks.iter().find(|job| job.kind == JobKind::Scan);
+    assert_eq!(scan.map(|job| job.view), Some(View::Import));
+    wait_for_tasks(&mut restarted);
+    Ok(())
 }
 
 #[test]

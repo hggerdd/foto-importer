@@ -880,6 +880,11 @@ fn canonical(path: &Path) -> PathBuf {
     path.canonicalize().unwrap_or_else(|_| path.to_path_buf())
 }
 
+/// Pfadvergleich für die Anzeige eines Importziels. Greift nicht auf das Dateisystem zu.
+pub(crate) fn folder_is_within(folder: &Path, root: &Path) -> bool {
+    !root.as_os_str().is_empty() && path_key(folder).starts_with(&path_key(root))
+}
+
 /// Vergleichbare Pfadteile: ohne `\\?\`-Präfix, mit `/` getrennt, unter Windows gefaltet.
 fn path_key(path: &Path) -> Vec<String> {
     let text = path.to_string_lossy();

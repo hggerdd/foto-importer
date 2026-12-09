@@ -11,8 +11,8 @@ impl PhotoApp {
             if self.settings.collection.is_empty() {
                 self.empty(
                     ui,
-                    "Ein Zuhause für deine Fotos.",
-                    "Wähle links unter „Sammlung“ den Ordner, in dem deine Fotos liegen.",
+                    "Keine Sammlung gewählt",
+                    "Wähle links unter „Aktive Sammlung“ den Ordner, in dem deine Fotos liegen.",
                 );
                 return;
             }
@@ -81,7 +81,7 @@ impl PhotoApp {
 
     fn collection_toolbar(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Sammlung").size(23.0).strong());
+            ui.label(RichText::new("Fotos").size(23.0).strong());
             if !self.settings.collection.is_empty() {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let label = if self.status.missing > 0 {
@@ -268,7 +268,7 @@ impl PhotoApp {
         let response = egui::Modal::new(egui::Id::new("collection-dialog")).show(ctx, |ui| {
             ui.set_width(625.0_f32.min(ctx.content_rect().width() - 64.0));
             ui.heading(match dialog {
-                CollectionDialog::Filters => "Sammlung filtern",
+                CollectionDialog::Filters => "Fotos filtern",
                 CollectionDialog::Inventory => "Fotos einlesen und prüfen",
                 CollectionDialog::Missing => "Fehlende Dateien",
             });
@@ -731,7 +731,7 @@ impl PhotoApp {
             if response.clicked() && !face_action {
                 self.large = true;
             }
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 if ui
                     .selectable_label(!self.inspect_people, "Metadaten")
                     .clicked()
@@ -744,22 +744,19 @@ impl PhotoApp {
                 {
                     self.inspect_people = true;
                 }
-                if !self.detail_faces.is_empty() || self.inspect_people {
-                    ui.checkbox(&mut self.show_frames, "Rahmen");
+                let busy = self.busy();
+                let button = ui.add_enabled(!busy, egui::Button::new("Metadaten lesen"));
+                let button = if busy {
+                    button.on_disabled_hover_text(self.busy_reason())
+                } else {
+                    button.on_hover_text("Liest Aufnahmedatum, Kamera und weitere Angaben dieses Fotos mit ExifTool und speichert sie in der Sammlung.")
+                };
+                if button.clicked() {
+                    self.read_photo_metadata();
                 }
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let busy = self.busy();
-                    let mut button = ui.add_enabled(!busy, egui::Button::new("Metadaten lesen"));
-                    button = button.on_hover_text(if busy {
-                        self.busy_reason()
-                    } else {
-                        "Liest Aufnahmedatum, Kamera und weitere Angaben dieses Fotos mit ExifTool und speichert sie in der Sammlung."
-                            .into()
-                    });
-                    if button.clicked() {
-                        self.read_photo_metadata();
-                    }
-                });
+                if !self.detail_faces.is_empty() || self.inspect_people {
+                    ui.checkbox(&mut self.show_frames, "Gesichtsrahmen");
+                }
             });
             ui.separator();
             let scroller = egui::ScrollArea::vertical().id_salt((

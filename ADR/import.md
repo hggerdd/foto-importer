@@ -18,6 +18,8 @@
 - **Ordnername** wird vor dem Start geprüft. Direkt an der Importaktion stehen die
   ausgewählte Dateizahl, der vollständige Pfad des geplanten Unterordners (sobald gültig)
   und bei gesperrter Aktion der nächste fehlende Schritt.
+  Neben der Zielordnerwahl steht, ob der Zielpfad in der aktiven Sammlung liegt. Für die
+  Anzeige werden Pfadteile verglichen, ohne den Ordner auf der Platte aufzulösen.
 - **Warteschlange:** „Sicher importieren“ legt die gewählten Tage als Import fest und ist
   immer möglich, auch während ein anderer läuft. Ziel, Ordnername, DNG, Überspringen und
   Dateiliste gelten ab der Festlegung. Die UI hält die Imports in Reihenfolge und startet

@@ -9,8 +9,8 @@ impl PhotoApp {
         if self.settings.collection.is_empty() {
             self.empty(
                 ui,
-                "Wer gehört zu deiner Sammlung?",
-                "Wähle links unter „Sammlung“ einen Ordner, um Gesichter auf diesem Rechner zu analysieren.",
+                "Keine Sammlung gewählt",
+                "Wähle links unter „Aktive Sammlung“ den Ordner mit den Fotos, die du analysieren möchtest.",
             );
             return;
         }

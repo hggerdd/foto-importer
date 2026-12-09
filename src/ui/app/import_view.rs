@@ -8,6 +8,16 @@ pub(super) fn display_path(path: &str) -> std::borrow::Cow<'_, str> {
     }
 }
 
+pub(super) fn import_collection_hint(destination: &Path, collection: &str) -> &'static str {
+    if collection.is_empty() {
+        "Import direkt in den Zielordner möglich"
+    } else if crate::core::collection::folder_is_within(destination, Path::new(collection)) {
+        "Ziel liegt in der aktiven Sammlung"
+    } else {
+        "Ziel liegt außerhalb der aktiven Sammlung"
+    }
+}
+
 /// Beschriftung der Tagesvorschau mit dem Stand eines früheren Imports.
 pub(super) fn day_label(day: &str, count: usize, mark: Option<import_queue::DayMark>) -> String {
     let files = plural(count, "Datei", "Dateien");
@@ -80,7 +90,7 @@ impl PhotoApp {
             ui.set_min_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.label(RichText::new("01  QUELLE").color(theme::ACCENT).strong());
-                if ui.button("Ordner wählen …").clicked() {
+                if ui.button("Importquelle wählen …").clicked() {
                     self.pick(Pick::Source);
                 }
                 if ui
@@ -99,7 +109,8 @@ impl PhotoApp {
                         display_path(&self.settings.source)
                     })
                     .truncate(),
-                );
+                )
+                .on_hover_text(display_path(&self.settings.source));
             });
             let changed = ui
                 .checkbox(
@@ -295,6 +306,18 @@ impl PhotoApp {
                 .desired_width(f32::INFINITY),
         );
         let validation = files::validate_folder(&self.folder_name);
+        if !self.settings.target.is_empty() {
+            let target = Path::new(&self.settings.target);
+            let destination = if validation.is_ok() {
+                target.join(&self.folder_name)
+            } else {
+                target.to_path_buf()
+            };
+            ui.label(import_collection_hint(
+                &destination,
+                &self.settings.collection,
+            ));
+        }
         if let Err(e) = &validation
             && !self.folder_name.is_empty()
         {
