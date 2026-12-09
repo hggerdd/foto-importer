@@ -8,32 +8,25 @@ pub(super) fn display_path(path: &str) -> std::borrow::Cow<'_, str> {
     }
 }
 
-/// Beschriftung eines Aufnahmetags; das Häkchen zeigt die Importauswahl, die zweite Zeile
-/// nennt den Stand eines festgelegten Imports dieses Tages.
-pub(super) fn day_label(
-    day: &str,
-    count: usize,
-    selected: bool,
-    mark: Option<import_queue::DayMark>,
-) -> String {
+/// Beschriftung der Tagesvorschau mit dem Stand eines früheren Imports.
+pub(super) fn day_label(day: &str, count: usize, mark: Option<import_queue::DayMark>) -> String {
     let files = plural(count, "Datei", "Dateien");
     match mark {
-        _ if selected => format!("✔ {day}\n{files}"),
         Some(mark) => format!("{day}\n{files} · {}", mark.text()),
         None => format!("{day}\n{files}"),
     }
 }
 
 impl PhotoApp {
-    /// Erster Klick zeigt den Tag in der Vorschau, ein Klick auf den angezeigten Tag
-    /// schaltet seine Importauswahl um. Eingeplante und laufende Tage bleiben abgewählt.
-    pub(super) fn click_day(&mut self, day: &str) {
-        if self.focused != day {
-            self.focused = day.to_owned();
-        } else if self.day_locked(day) {
-            self.selected.remove(day);
-        } else if !self.selected.remove(day) {
+    pub(super) fn preview_import_day(&mut self, day: &str) {
+        self.focused = day.to_owned();
+    }
+
+    pub(super) fn set_import_day_selected(&mut self, day: &str, selected: bool) {
+        if selected && !self.day_locked(day) {
             self.selected.insert(day.to_owned());
+        } else {
+            self.selected.remove(day);
         }
     }
 }
@@ -136,72 +129,25 @@ impl PhotoApp {
             return;
         }
         if self.scan.files.is_empty() {
-            self.empty(ui,"Deine nächste Geschichte beginnt hier.","Wähle eine Speicherkarte oder einen Ordner. Es werden keine Dateien verschoben oder gelöscht.");
+            let (title, hint) = if self.settings.source.is_empty() {
+                (
+                    "Keine Importquelle gewählt",
+                    "Wähle oben den Ordner mit den Fotos auf deiner Speicherkarte oder Festplatte.",
+                )
+            } else if self.tasks.iter().any(|task| task.kind == JobKind::Scan) {
+                (
+                    "Importquelle wird eingelesen …",
+                    "Die Aufnahmetage erscheinen hier, sobald die Fotos gefunden sind.",
+                )
+            } else {
+                (
+                    "Keine Fotos in der Importquelle gefunden",
+                    "Wähle einen anderen Ordner oder lies diese Quelle erneut ein.",
+                )
+            };
+            self.empty(ui, title, hint);
             return;
         }
-        let selected_files = std::sync::Arc::clone(&self.import_cache.selection);
-        let days = self.import_cache.days.clone();
-        let marks = self.day_marks();
-        ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new("02  AUFNAHMETAGE").strong());
-            if ui
-                .small_button("Alle auswählen")
-                .on_hover_text("Eingeplante und schon importierte Tage bleiben abgewählt.")
-                .clicked()
-            {
-                self.selected = days
-                    .keys()
-                    .filter(|day| !marks.get(*day).is_some_and(|m| m.greyed()))
-                    .cloned()
-                    .collect();
-            }
-            if ui.small_button("Auswahl leeren").clicked() {
-                self.selected.clear();
-            }
-            ui.label(format!("{} Dateien ausgewählt", selected_files.len()));
-        });
-        egui::ScrollArea::horizontal()
-            .id_salt("days")
-            .show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    for (day, count) in days.iter().rev() {
-                        let selected = self.selected.contains(day);
-                        let mark = marks.get(day).copied();
-                        let text = RichText::new(day_label(day, *count, selected, mark));
-                        let text = match mark {
-                            // Festgelegte Tage treten zurück, damit die offenen auffallen.
-                            Some(m) if m.greyed() && !selected => text.weak(),
-                            Some(import_queue::DayMark::Failed) if !selected => {
-                                text.strong().color(theme::WARM)
-                            }
-                            _ => text.strong(),
-                        };
-                        let hint = match mark {
-                            Some(m) if m.locked() => {
-                                "Für den Import festgelegt. Klick zeigt die Vorschau; der Tag ist nicht erneut wählbar, solange der Import wartet oder läuft."
-                            }
-                            Some(import_queue::DayMark::Done) => {
-                                "Bereits importiert. Klick zeigt die Vorschau, ein zweiter Klick wählt den Tag trotzdem erneut an."
-                            }
-                            _ => {
-                                "Klick zeigt die Vorschau, ein zweiter Klick wählt den Tag für den Import an oder ab."
-                            }
-                        };
-                        if ui
-                            .selectable_label(self.focused == *day, text)
-                            .on_hover_text(hint)
-                            .clicked()
-                        {
-                            self.click_day(day);
-                        }
-                        ui.add_space(8.0);
-                    }
-                });
-            });
-        ui.separator();
-        self.refresh_import_cache();
-        let selected_files = std::sync::Arc::clone(&self.import_cache.selection);
-        let focused_files = std::sync::Arc::clone(&self.import_cache.focus_files);
         let right_width = PLAN_WIDTH;
         let width = (ui.available_width() - right_width - ui.spacing().item_spacing.x).max(300.0);
         ui.horizontal_top(|ui| {
@@ -209,6 +155,10 @@ impl PhotoApp {
                 egui::vec2(width, ui.available_height()),
                 egui::Layout::top_down(egui::Align::Min),
                 |ui| {
+                    self.import_days(ui);
+                    ui.separator();
+                    self.refresh_import_cache();
+                    let focused_files = std::sync::Arc::clone(&self.import_cache.focus_files);
                     ui.horizontal_wrapped(|ui| {
                         if self.focused.is_empty() {
                             ui.label(
@@ -233,6 +183,7 @@ impl PhotoApp {
                 egui::vec2(right_width, ui.available_height()),
                 egui::Layout::top_down(egui::Align::Min),
                 |ui| {
+                    let selected_files = std::sync::Arc::clone(&self.import_cache.selection);
                     self.import_plan(ui, &selected_files);
                 },
             );
@@ -246,26 +197,85 @@ impl PhotoApp {
             }
         });
     }
+    fn import_days(&mut self, ui: &mut egui::Ui) {
+        let days = self.import_cache.days.clone();
+        let marks = self.day_marks();
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new("02  AUFNAHMETAGE").strong());
+            if ui
+                .small_button("Alle auswählen")
+                .on_hover_text("Eingeplante und schon importierte Tage bleiben abgewählt.")
+                .clicked()
+            {
+                self.selected = days
+                    .keys()
+                    .filter(|day| !marks.get(*day).is_some_and(|m| m.greyed()))
+                    .cloned()
+                    .collect();
+            }
+            if ui.small_button("Auswahl leeren").clicked() {
+                self.selected.clear();
+            }
+        });
+        egui::ScrollArea::horizontal()
+            .id_salt("days")
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    for (day, count) in days.iter().rev() {
+                        let mut selected = self.selected.contains(day);
+                        let mark = marks.get(day).copied();
+                        let text = RichText::new(day_label(day, *count, mark));
+                        let text = match mark {
+                            // Festgelegte Tage treten zurück, damit die offenen auffallen.
+                            Some(m) if m.greyed() && !selected => text.weak(),
+                            Some(import_queue::DayMark::Failed) if !selected => {
+                                text.strong().color(theme::WARM)
+                            }
+                            _ => text.strong(),
+                        };
+                        ui.vertical(|ui| {
+                            ui.spacing_mut().item_spacing.y = 5.0;
+                            if ui.selectable_label(self.focused == *day, text).clicked() {
+                                self.preview_import_day(day);
+                            }
+                            let label = if mark == Some(import_queue::DayMark::Done) {
+                                "Erneut importieren"
+                            } else {
+                                "Importieren"
+                            };
+                            if ui
+                                .add_enabled(
+                                    !mark.is_some_and(|mark| mark.locked()),
+                                    egui::Checkbox::new(&mut selected, label),
+                                )
+                                .changed()
+                            {
+                                self.set_import_day_selected(day, selected);
+                            }
+                        });
+                        ui.add_space(8.0);
+                    }
+                });
+            });
+    }
     fn import_plan(&mut self, ui: &mut egui::Ui, selected_files: &[SourceFile]) {
-        let options_height = (ui.available_height() - 100.0).max(24.0);
         theme::card(ui).show(ui, |ui| {
             ui.set_width(PLAN_WIDTH - 32.0);
+            ui.spacing_mut().item_spacing.y = 6.0;
             egui::ScrollArea::vertical()
                 .id_salt("import-plan")
-                .max_height(options_height)
+                .max_height(ui.available_height())
                 .show(ui, |ui| {
-                    self.import_options(ui);
+                    self.import_destination(ui);
+                    ui.separator();
+                    self.import_action(ui, selected_files);
+                    egui::CollapsingHeader::new("Dateitypen und Importoptionen")
+                        .show(ui, |ui| self.import_options(ui));
                 });
-            ui.separator();
-            self.import_action(
-                ui,
-                selected_files,
-                files::validate_folder(&self.folder_name).is_ok(),
-            );
         });
     }
 
-    fn import_options(&mut self, ui: &mut egui::Ui) {
+    fn import_destination(&mut self, ui: &mut egui::Ui) {
         theme::eyebrow(ui, "03  ZIEL & IMPORT");
         if ui.button("Zielordner wählen …").clicked() {
             self.pick(Pick::Target);
@@ -278,7 +288,7 @@ impl PhotoApp {
             })
             .wrap(),
         );
-        ui.label("Neuer Ordner");
+        ui.label("Name des neuen Unterordners");
         ui.add(
             egui::TextEdit::singleline(&mut self.folder_name)
                 .hint_text("z. B. 2026-11 Herbsturlaub")
@@ -290,18 +300,11 @@ impl PhotoApp {
         {
             ui.label(RichText::new(e.to_string()).small().color(theme::WARM));
         }
-        ui.add_space(10.0);
-        ui.label(RichText::new("Geplante Ablage").strong());
-        ui.label(format!(
-            "{}/",
-            if self.folder_name.is_empty() {
-                "Ordnername"
-            } else {
-                &self.folder_name
-            }
-        ));
+    }
+
+    fn import_options(&mut self, ui: &mut egui::Ui) {
         for (ext, count) in &self.import_cache.counts {
-            ui.label(format!("    {ext}/  ·  {count} Dateien"));
+            ui.label(format!("{ext}/ · {}", plural(*count, "Datei", "Dateien")));
         }
         if ui
             .checkbox(&mut self.settings.dng, "NEF zusätzlich als DNG")
@@ -333,26 +336,41 @@ impl PhotoApp {
         );
     }
 
-    fn import_action(&mut self, ui: &mut egui::Ui, selected_files: &[SourceFile], valid: bool) {
-        let bytes = self.import_cache.bytes;
+    fn import_action(&mut self, ui: &mut egui::Ui, selected_files: &[SourceFile]) {
         ui.label(
             RichText::new(format!(
-                "{} Dateien · {}",
-                selected_files.len(),
-                human_size(bytes)
+                "{} ausgewählt · {}",
+                plural(selected_files.len(), "Datei", "Dateien"),
+                human_size(self.import_cache.bytes)
             ))
             .strong(),
         );
         // Festlegen ist immer möglich; die Warteschlange arbeitet die Imports nacheinander ab.
-        let ready = valid && !selected_files.is_empty() && !self.settings.target.is_empty();
-        if theme::primary(ui, "Sicher importieren", ready) {
+        let valid = files::validate_folder(&self.folder_name).is_ok();
+        let missing = if selected_files.is_empty() {
+            Some("Wähle mindestens einen Tag für den Import.")
+        } else if self.settings.target.is_empty() {
+            Some("Wähle einen Zielordner.")
+        } else if !valid {
+            Some("Gib einen gültigen Namen für den neuen Unterordner ein.")
+        } else {
+            None
+        };
+        if valid && !self.settings.target.is_empty() {
+            let destination = Path::new(&self.settings.target).join(&self.folder_name);
+            ui.add(egui::Label::new(display_path(&destination.to_string_lossy())).wrap());
+        }
+        if let Some(hint) = missing {
+            ui.label(hint);
+        }
+        if theme::primary(ui, "Sicher importieren", missing.is_none()) {
             self.queue_import();
         }
         let pending = self.imports_pending();
         if pending > 0 {
             ui.label(
                 RichText::new(format!(
-                    "Warteschlange: {} · nacheinander, unter Aufgaben sichtbar",
+                    "Warteschlange: {} · unter Aufgaben sichtbar",
                     plural(pending, "Import", "Imports")
                 ))
                 .small()
