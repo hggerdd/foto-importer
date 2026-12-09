@@ -65,6 +65,8 @@ impl PhotoApp {
                 }),
             analysed: status.analysed_photos,
             present: status.present_photos,
+            review: self.tab_counts().review,
+            reviewing: self.face_mode == "review" && self.review_person.is_none(),
             pending: status.pending > 0,
             paused: self.maintenance_paused,
         }
@@ -90,9 +92,10 @@ impl PhotoApp {
                 ui.label(text);
             }
             if let Some(action) = action {
-                let enabled = action == MainAction::Setup || !self.busy();
+                let enabled = matches!(action, MainAction::Setup | MainAction::Review) || !self.busy();
+                let scope = self.work_scope();
                 let button = egui::Button::new(
-                    RichText::new(action.label())
+                    RichText::new(action.label(&stand, &scope))
                         .color(Color32::from_rgb(9, 35, 34))
                         .strong(),
                 )
@@ -102,13 +105,14 @@ impl PhotoApp {
                         "Laufzeit und Modelle für die Erkennung auf diesem Rechner einrichten"
                             .to_string()
                     }
-                    MainAction::Analyze | MainAction::Continue => format!(
+                    MainAction::Analyze => format!(
                         "Analysiert {}, die neuesten zuerst. Schon analysierte Fotos werden übersprungen. Die Menge änderst du unter „Automatik & Werkzeuge“.",
-                        match self.settings.work_portion {
-                            0 => "alle übrigen Fotos".to_string(),
-                            n => format!("die nächsten {n} Fotos"),
+                        match scope.folder.as_deref() {
+                            Some(folder) => format!("Fotos im Ordner „{folder}“"),
+                            None => "Fotos in der aktiven Sammlung".into(),
                         }
                     ),
+                    MainAction::Review => "Öffnet alle Namensvorschläge im aktuellen Ordnerfilter".into(),
                     MainAction::Resume => {
                         "Setzt das Vorschlagen von Namen im Hintergrund fort".to_string()
                     }
@@ -122,8 +126,12 @@ impl PhotoApp {
                 if response.clicked() {
                     match action {
                         MainAction::Setup => self.recognition_tools_open = true,
-                        MainAction::Analyze | MainAction::Continue => {
+                        MainAction::Analyze => {
                             self.collection_action("analyze")
+                        }
+                        MainAction::Review => {
+                            self.review_person = None;
+                            self.set_face_mode("review");
                         }
                         MainAction::Resume => self.collection_action("resume"),
                     }
@@ -453,8 +461,11 @@ impl PhotoApp {
             ui.set_width(570.0_f32.min(ctx.content_rect().width() - 64.0));
             ui.heading("Automatik & Werkzeuge");
             egui::ScrollArea::vertical().max_height((ctx.content_rect().height() - 180.0).clamp(160.0, 530.0)).show(ui, |ui| {
-                self.recognition_steps(ui);
-                ui.separator();
+                let setup_needed = self.setup_needed();
+                if !setup_needed {
+                    self.recognition_steps(ui);
+                    ui.separator();
+                }
                 ui.label(RichText::new("Erkennung einrichten").strong());
                 ui.label(format!("Gewählte Modelle: {} · {}", self.detector, self.embedder));
                 if !self.runtime_ready() {
@@ -467,6 +478,10 @@ impl PhotoApp {
                     self.pick(Pick::Models);
                 }
                 ui.separator();
+                if setup_needed {
+                    self.recognition_steps(ui);
+                    ui.separator();
+                }
                 ui.label(RichText::new("Wann wird analysiert?").strong());
                 let mut auto_import = self.face_page.status.auto_import;
                 let mut nightly = self.face_page.status.nightly;
@@ -625,6 +640,8 @@ pub(super) struct FaceStand {
     pub(super) running: Option<FaceRun>,
     pub(super) analysed: usize,
     pub(super) present: usize,
+    pub(super) review: usize,
+    pub(super) reviewing: bool,
     /// Für bestätigte Namen stehen noch Vorschläge aus.
     pub(super) pending: bool,
     /// Das Vorschlagen im Hintergrund ist angehalten.
@@ -636,17 +653,29 @@ pub(super) struct FaceStand {
 pub(super) enum MainAction {
     Setup,
     Analyze,
-    Continue,
+    Review,
     Resume,
 }
 
 impl MainAction {
-    pub(super) fn label(self) -> &'static str {
+    fn label(self, stand: &FaceStand, scope: &crate::core::scope::Scope) -> String {
+        use crate::core::progress::group;
         match self {
-            Self::Setup => "Einrichten …",
-            Self::Analyze => "Fotos analysieren",
-            Self::Continue => "Weiter analysieren",
-            Self::Resume => "Fortsetzen",
+            Self::Setup => "Gesichtserkennung einrichten …".into(),
+            Self::Analyze => match (scope.limit, scope.folder.as_deref()) {
+                (Some(n), Some(_)) => format!("Bis zu {} Fotos im Ordner analysieren", group(n)),
+                (None, Some(_)) => "Übrige Fotos im Ordner analysieren".into(),
+                (Some(n), None) => match n.min(stand.present.saturating_sub(stand.analysed)) {
+                    1 => "Nächstes Foto analysieren".into(),
+                    count => format!("Nächste {} Fotos analysieren", group(count)),
+                },
+                (None, None) => "Übrige Fotos analysieren".into(),
+            },
+            Self::Review => match stand.review {
+                1 => "1 Namensvorschlag prüfen".into(),
+                count => format!("{} Namensvorschläge prüfen", group(count)),
+            },
+            Self::Resume => "Namensvorschläge fortsetzen".into(),
         }
     }
 }
@@ -680,17 +709,20 @@ pub(super) fn status_line(stand: &FaceStand) -> (String, Option<MainAction>) {
         );
     }
     let all = group(stand.present);
+    let review = match stand.review {
+        0 => None,
+        1 => Some("1 Namensvorschlag zur Prüfung".to_string()),
+        count => Some(format!("{} Namensvorschläge zur Prüfung", group(count))),
+    };
+    if let Some(review) = review {
+        return (review, (!stand.reviewing).then_some(MainAction::Review));
+    }
     if stand.present == 0 {
         ("Noch keine Fotos in der Sammlung".into(), None)
-    } else if stand.analysed == 0 {
-        (
-            format!("0 von {all} Fotos analysiert"),
-            Some(MainAction::Analyze),
-        )
     } else if stand.analysed < stand.present {
         (
             format!("{} von {all} Fotos analysiert", group(stand.analysed)),
-            Some(MainAction::Continue),
+            Some(MainAction::Analyze),
         )
     } else if stand.pending && stand.paused {
         (
@@ -703,7 +735,10 @@ pub(super) fn status_line(stand: &FaceStand) -> (String, Option<MainAction>) {
             None,
         )
     } else {
-        ("Alles auf dem Stand".into(), None)
+        (
+            "Alle Fotos analysiert. Keine Namensvorschläge offen.".into(),
+            None,
+        )
     }
 }
 
@@ -726,7 +761,15 @@ mod status_tests {
                 Some(MainAction::Analyze)
             )
         );
-        assert_eq!(MainAction::Analyze.label(), "Fotos analysieren");
+        let scope = crate::core::scope::Scope::new(Some(500), None);
+        assert_eq!(
+            MainAction::Analyze.label(&stand(0, 3000), &scope),
+            "Nächste 500 Fotos analysieren"
+        );
+        assert_eq!(
+            MainAction::Analyze.label(&stand(2999, 3000), &scope),
+            "Nächstes Foto analysieren"
+        );
     }
     #[test]
     fn partly_analysed_offers_to_continue() {
@@ -734,10 +777,9 @@ mod status_tests {
             status_line(&stand(1240, 3000)),
             (
                 "1.240 von 3.000 Fotos analysiert".to_string(),
-                Some(MainAction::Continue)
+                Some(MainAction::Analyze)
             )
         );
-        assert_eq!(MainAction::Continue.label(), "Weiter analysieren");
     }
     #[test]
     fn a_running_task_is_named_and_has_no_main_action() {
@@ -781,7 +823,10 @@ mod status_tests {
     fn everything_done_needs_no_action() {
         assert_eq!(
             status_line(&stand(3000, 3000)),
-            ("Alles auf dem Stand".to_string(), None)
+            (
+                "Alle Fotos analysiert. Keine Namensvorschläge offen.".to_string(),
+                None
+            )
         );
     }
     #[test]
@@ -806,8 +851,25 @@ mod status_tests {
             analysed: 10,
             ..paused
         };
-        assert_eq!(status_line(&partly).1, Some(MainAction::Continue));
+        assert_eq!(status_line(&partly).1, Some(MainAction::Analyze));
         assert_eq!(status_line(&stand(0, 0)).1, None);
+    }
+
+    #[test]
+    fn open_suggestions_are_visible_even_after_analysis_is_done() {
+        let mut stand = FaceStand {
+            review: 12,
+            ..stand(3000, 3000)
+        };
+        assert_eq!(
+            status_line(&stand),
+            (
+                "12 Namensvorschläge zur Prüfung".into(),
+                Some(MainAction::Review)
+            )
+        );
+        stand.reviewing = true;
+        assert_eq!(status_line(&stand).1, None);
     }
 }
 

@@ -12,8 +12,8 @@ Wie Vorschläge und Gruppen entstehen: siehe [Gesichtserkennung](gesichtserkennu
   Zeitreise und die Gesichter einer Person liegen unter „Personen“ (siehe
   [Personen](personen.md)). Alle Mitglieder einer Gruppe sind sichtbar, es gibt keine
   versteckten ausgewählten Gesichter.
-- **Gruppengröße:** Der Regler „Gruppengröße“ in der Werkzeugzeile über den Gruppen neben
-  der Kachelgröße (`face_toolbar`, auch auf der Gesichterseite einer Person) wählt 5 bis 100
+- **Gruppengröße:** Der Regler „Gruppengröße“ steht neben der Kachelgröße im Menü
+  „Darstellung“ über den Gruppen (`face_toolbar`, auch auf der Gesichterseite einer Person). Er wählt 5 bis 100
   Gesichter je Gruppe (`config::GROUP_SIZE_MIN`, `GROUP_SIZE_MAX`, Standard
   `GROUP_SIZE_DEFAULT` = 28; Grenzen nicht gemessen). Gespeichert als
   `Settings::face_group_size`, ein fehlender Eintrag heißt 28, Werte außerhalb werden geklemmt
@@ -58,7 +58,9 @@ Wie Vorschläge und Gruppen entstehen: siehe [Gesichtserkennung](gesichtserkennu
   unbemerkt gefiltert ist); solange er gilt, steht „Nur Ordner:“ hervorgehoben mit dem Ordner
   und ✕ (alle Ordner) in der Leiste. Ein Wechsel liest ab Seite 1 neu.
 - **Gruppenkarte:** Namensfeld mit Enter, Personenauswahl mit Tippfilter, bis zu drei
-  Vorschläge mit Porträt (ein Klick wählt und speichert), „Bestätigen“, „Nicht interessiert“.
+  Vorschläge mit Porträt, „N Gesichter als X bestätigen“ und „Nicht interessiert“.
+  Ein Klick auf einen Vorschlag übernimmt den Namen als Entwurf. Die Bestätigung
+  nennt den Namen und die Zahl der ausgewählten Gesichter.
   Der Vorschlag ist das Mittel über bis zu fünf Gesichter der Gruppe
   (`config::GROUP_SUGGESTION_FACES`).
   Alle Gesichter sind zunächst ausgewählt; ein Klick auf die Kachel wählt sie ab (abgedunkelt
@@ -118,12 +120,13 @@ Wie Vorschläge und Gruppen entstehen: siehe [Gesichtserkennung](gesichtserkennu
 - **„Ist das X?“ in „Benennen“:** Besteht der erste Vorschlag der Gruppe dieselbe Regel wie
   der Abgleich (`recognition::Limits::sure_suggestion` über `accept`, mit Schwelle und Abstand
   der Sammlung aus `faces::Status`), steht über den Kacheln eine hervorgehobene Zeile mit
-  Porträt, „Ist das X?“ und den Knöpfen „Ja“ (wie ein Klick auf den Vorschlag) und „Nein“
-  (keines der Gesichter ist X, wie „Keines ist X“). Namensfeld, Auswahl und die übrigen
+  Porträt, „Ist das X?“ und den ausdrücklichen Aktionen „N Gesichter als X bestätigen“
+  und „Keines ist X“. Namensfeld, Auswahl und die übrigen
   Vorschläge bleiben darunter. Ohne sicheren Vorschlag sieht die Karte aus wie sonst.
 - **Tasten** gelten für die oberste Gruppe der Seite, nur ohne Fokus in einem Feld und
   solange die Knöpfe aktiv wären: `J` bestätigt den Vorschlag und `N` lehnt ihn ab (in
-  „Vorschläge prüfen“ und in „Benennen“, dort nur bei einem sicheren Vorschlag), `1` bis `3` übernehmen einen der Vorschläge in „Benennen“,
+  „Vorschläge prüfen“ und in „Benennen“, dort nur bei einem sicheren Vorschlag).
+  `1` bis `3` wählen einen Vorschlag in „Benennen“ als Entwurf, Enter bestätigt den Entwurf.
   `Entf` heißt „Nicht interessiert“ (beide Reiter; `J`, `N`, `Entf` ebenso in „Wahrscheinlich
   X“ der Personenseite). „Bestätigt“, „Ignoriert“ und „Ungeeignet“ haben keine Tasten. Die Hinweistexte der Knöpfe der obersten Gruppe nennen die Taste. Nach einer
   Entscheidung per Taste erhält das Namensfeld der nächsten Gruppe keinen Fokus, damit die
@@ -207,13 +210,14 @@ Wie Vorschläge und Gruppen entstehen: siehe [Gesichtserkennung](gesichtserkennu
   (etwa JPG statt DNG) wird für die Vorschau nicht verwendet, damit der Rahmen nie auf einem
   anders beschnittenen Bild liegt.
 - **Kopf der Ansicht:** eine Statuszeile mit höchstens einer Hauptaktion
-  (`recognition_view::status_line`, reine Funktion): was gerade läuft, sonst „Einrichten …“
-  bei fehlender Laufzeit oder fehlenden Modellen, „N von M Fotos analysiert“ mit „Fotos
-  analysieren“ oder „Weiter analysieren“, „Fortsetzen“ bei angehaltenem Vorschlagen, sonst
-  „Alles auf dem Stand“ ohne Knopf. Daneben der Einstieg in den Dialog „Automatik &
-  Werkzeuge“: dort die Schritte Fotoanalyse (mit Portion und Ordnerbezug), aus Namen
+  (`recognition_view::status_line`, reine Funktion): der laufende Auftrag, die fehlende
+  Einrichtung, offene Namensvorschläge im aktuellen Ordnerfilter, die verbleibende
+  Fotoanalyse mit Portionsgröße oder das Fortsetzen der pausierten Namensvorschläge.
+  Der Leerzustand folgt der verfügbaren Aktion. Daneben öffnet „Automatik & Werkzeuge“
+  den Dialog. Bei fehlender Laufzeit oder fehlenden Modellen steht die Einrichtung
+  dort an erster Stelle. Der Dialog enthält die Schritte Fotoanalyse (mit Portion und Ordnerbezug), aus Namen
   lernen, Namen vorschlagen und „Genauer vergleichen (ArcFace)“ mit Stand und Aktionen,
-  darunter Einrichtung, Zeitplan, Export und „Biometrie entfernen“. Der vierte Schritt nennt
+  dazu Einrichtung, Zeitplan, Export und „Biometrie entfernen“. Der vierte Schritt nennt
   das aktive Vergleichsmodell, bietet ohne Gewichte „Genaueres Modell einrichten …“ mit
   Lizenzhinweis (nur nicht kommerziell), sonst den Stand „N von M Gesichtern genauer
   berechnet“ mit geschätzter Dauer (`config::STRONG_SECONDS_PER_PHOTO`), „Gesichter genauer

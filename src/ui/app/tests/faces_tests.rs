@@ -464,7 +464,7 @@ fn j_confirms_the_top_group_once_unless_a_text_field_has_focus() -> anyhow::Resu
 }
 
 #[test]
-fn digits_pick_a_suggestion_and_delete_ignores_the_top_group_in_benennen() -> anyhow::Result<()> {
+fn digits_choose_a_draft_enter_confirms_and_delete_ignores_in_benennen() -> anyhow::Result<()> {
     let root = tempfile::tempdir()?;
     drop(Collection::open(root.path(), true)?);
     let (context, mut app) = review_app(root.path());
@@ -488,6 +488,12 @@ fn digits_pick_a_suggestion_and_delete_ignores_the_top_group_in_benennen() -> an
     press_face_key(&context, &mut app, egui::Key::Num2, true);
     assert_eq!(naming_tasks(&app), 0, "im Textfeld bleibt die Ziffer Text");
     press_face_key(&context, &mut app, egui::Key::Num2, false);
+    assert_eq!(naming_tasks(&app), 0);
+    assert_eq!(page_ids(&app), vec![vec![5, 6], vec![7]]);
+    let draft = app.drafts.get("5,6").expect("Namensentwurf");
+    assert_eq!(draft.person, Some(2));
+    assert_eq!(draft.name, "Ben");
+    press_face_key(&context, &mut app, egui::Key::Enter, false);
     assert_eq!(naming_tasks(&app), 1);
     assert_eq!(page_ids(&app), vec![vec![7]]);
     press_face_key(&context, &mut app, egui::Key::Delete, false);
@@ -1354,6 +1360,12 @@ fn group_size_slider_regroups_every_page_from_the_first_and_is_saved() -> anyhow
             .collect::<Vec<_>>()
     };
     assert_eq!(lens(&app), vec![28, 12]);
+    click_labelled(
+        &context,
+        &mut app,
+        "Darstellung",
+        egui::PointerButton::Primary,
+    );
     let slider = frame_with(&context, &mut app, Vec::new())
         .into_iter()
         .find(|(text, _)| text == "Gruppengröße")
@@ -1381,6 +1393,12 @@ fn group_size_slider_regroups_every_page_from_the_first_and_is_saved() -> anyhow
     assert_eq!(lens(&app), vec![5; 8]);
     assert_eq!(app.face_page.total_groups, 8);
     // Alle 5 sichtbaren Gesichter der obersten Gruppe gehen in eine Entscheidung.
+    click_labelled(
+        &context,
+        &mut app,
+        "Darstellung",
+        egui::PointerButton::Primary,
+    );
     drawn_texts(&context, &mut app, Vec::new());
     press_face_key(&context, &mut app, egui::Key::J, false);
     assert_eq!(naming_tasks(&app), 1);
