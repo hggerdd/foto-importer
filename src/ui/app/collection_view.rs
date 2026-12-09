@@ -85,13 +85,18 @@ impl PhotoApp {
             if !self.settings.collection.is_empty() {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let label = if self.status.missing > 0 {
-                        format!("Bestand · {} fehlen …", self.status.missing)
+                        format!(
+                            "Fotos einlesen und prüfen · {} fehlen …",
+                            self.status.missing
+                        )
                     } else {
-                        "Bestand …".into()
+                        "Fotos einlesen und prüfen …".into()
                     };
                     if ui
                         .button(label)
-                        .on_hover_text("Bestand aktualisieren, Metadaten, fehlende Dateien")
+                        .on_hover_text(
+                            "Fotos aufnehmen, Metadaten lesen und fehlende Dateien verwalten",
+                        )
                         .clicked()
                     {
                         self.collection_dialog = Some(CollectionDialog::Inventory);
@@ -264,7 +269,7 @@ impl PhotoApp {
             ui.set_width(625.0_f32.min(ctx.content_rect().width() - 64.0));
             ui.heading(match dialog {
                 CollectionDialog::Filters => "Sammlung filtern",
-                CollectionDialog::Inventory => "Sammlungsbestand",
+                CollectionDialog::Inventory => "Fotos einlesen und prüfen",
                 CollectionDialog::Missing => "Fehlende Dateien",
             });
             egui::ScrollArea::vertical()
@@ -309,9 +314,9 @@ impl PhotoApp {
         ));
         ui.horizontal_wrapped(|ui| {
             for (action, label) in [
-                ("scan", "Bestand aktualisieren"),
+                ("scan", "Vorhandene Fotos einlesen"),
                 ("metadata", "Metadaten lesen"),
-                ("verify", "Integrität prüfen"),
+                ("verify", "Dateien auf Fehler prüfen"),
             ] {
                 if ui
                     .add_enabled(!self.busy(), egui::Button::new(label))
@@ -593,11 +598,25 @@ impl PhotoApp {
             return;
         }
         if self.page.photos.is_empty() {
-            self.empty(
-                ui,
-                "Platz für neue Entdeckungen.",
-                "Bestand aktualisieren oder die Suchkriterien anpassen.",
-            );
+            let (title, hint) = if !self.applied.text.trim().is_empty()
+                || Self::has_advanced_filters(&self.applied)
+            {
+                (
+                    "Keine Fotos gefunden",
+                    "Ändere den Suchtext oder die aktiven Filter.",
+                )
+            } else if self.applied.folder.is_some() {
+                (
+                    "Keine Fotos in diesem Ordner",
+                    "Wähle links einen anderen Ordner oder die gesamte Sammlung.",
+                )
+            } else {
+                (
+                    "Noch keine Fotos in dieser Ansicht",
+                    "Über „Fotos einlesen und prüfen …“ kannst du vorhandene Fotos aufnehmen.",
+                )
+            };
+            self.empty(ui, title, hint);
             return;
         }
         let available = ui.available_width() - 12.0;

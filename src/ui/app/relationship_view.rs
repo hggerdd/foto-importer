@@ -314,7 +314,7 @@ impl PhotoApp {
                     ui.label("Personengraph wird berechnet …");
                 });
             } else {
-                ui.label("Der Graph konnte nicht geladen werden.");
+                ui.label("Die gemeinsamen Fotos konnten nicht geladen werden.");
                 if ui.button("Erneut versuchen").clicked() {
                     self.relationship_graph.attempted = false;
                 }
@@ -478,9 +478,7 @@ fn toolbar(
                     .text("ab Fotos")
                     .integer(),
             )
-            .on_hover_text(
-                "Blendet schwächere Fotoverbindungen aus, damit der Graph lesbar bleibt",
-            );
+            .on_hover_text("Blendet Verbindungen mit weniger gemeinsamen Fotos aus");
         });
         ui.separator();
         // Gerahmter Knopf wie „Einpassen“; im Modus hervorgehoben.
@@ -625,7 +623,7 @@ fn canvas(
             egui::WidgetType::Other,
             true,
             format!(
-                "Personengraph mit {} Personen. Die Liste neben dem Graph wählt Personen mit der Tastatur.",
+                "Gemeinsame Fotos von {} Personen. Über die Liste kannst du Personen mit der Tastatur auswählen.",
                 network.nodes.len()
             ),
         )
@@ -1059,7 +1057,7 @@ fn side_panel(
         .auto_shrink([false, false])
         .show(ui, |ui| {
             let Some(s) = selected else {
-                ui.label("Wähle eine Person im Graph oder in der Liste, um Verbindungen zu sehen.");
+                ui.label("Wähle eine Person im Schaubild oder in der Liste, um ihre Verbindungen zu sehen.");
                 return;
             };
             let node = &network.nodes[s];

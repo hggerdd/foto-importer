@@ -2,14 +2,15 @@
 
 ## Entscheidung
 
-- **Aufbau:** Kompakte Leiste (Suche, Filter, Ordnerbaum, Bilddetails, Bestand), darunter
+- **Aufbau:** Kompakte Leiste (Suche, Filter, Ordnerbaum, Bilddetails, Fotos einlesen und prüfen), darunter
   optional der Ordnerbaum links, die Galerie und rechts der Bildinspektor. Filter und
   Bestandspflege liegen in Dialogen, damit die Galerie ihre Höhe behält. Der Inspektor lässt
   sich ausblenden.
-- **Fehlende Dateien:** Der Knopf „Bestand …“ nennt fehlende Dateien („Bestand · N fehlen …“);
-  im Bestandsdialog öffnet „Fehlende Dateien (N) …“ eine Liste je Ordner (Varianten-Unterordner
+- **Fehlende Dateien:** Der Knopf „Fotos einlesen und prüfen …“ nennt fehlende Dateien
+  („Fotos einlesen und prüfen · N fehlen …“). Im Dialog öffnet „Fehlende Dateien (N) …“
+  eine Liste je Ordner (Varianten-Unterordner
   zählen zum Tagesordner) mit Dateizahl und bestätigten Gesichtern, gelesen auf einem Worker.
-  Aktionen: „Erneut suchen“ (Bestand aktualisieren; findet umbenannte Ordner wieder),
+  Aktionen: „Erneut suchen“ (liest vorhandene Fotos ein und findet umbenannte Ordner wieder),
   „Mit „…“ neu verknüpfen“ (nur bei eindeutiger Entsprechung) und „Einträge entfernen“ für
   gewählte Ordner nach einer Rückfrage mit Folgen. Regeln in
   [Sammlung und Daten](sammlung-daten.md).

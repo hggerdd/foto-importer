@@ -356,7 +356,7 @@ fn navigation_lists_four_main_items_and_two_at_the_bottom_without_zeitreise() {
         [
             "Übersicht",
             "Stammbaum",
-            "Graph",
+            "Gemeinsame Fotos",
             "Zeitreise",
             "Gesichter",
             "Statistik"

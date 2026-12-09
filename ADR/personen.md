@@ -69,7 +69,7 @@
 
 - **Ansicht „Personen“:** Die Übersicht mit der Personentabelle ist der Hauptinhalt. Der
   Umschalter „Übersicht | Stammbaum | Graph | Zeitreise | Gesichter | Statistik“ gilt der in
-  der Tabelle gewählten Person (die Statistik zeigt immer alle Personen): Stammbaum, Graph, [Zeitreise](zeitreise.md) und Gesichter öffnen sich für
+  der Tabelle gewählten Person (die Statistik zeigt immer alle Personen): Stammbaum, „Gemeinsame Fotos“, [Zeitreise](zeitreise.md) und Gesichter öffnen sich für
   sie (`set_person_mode`); neben dem Umschalter steht ihr Name. Wer in einer dieser Ansichten
   eine andere Person wählt, wählt sie für alle. Ohne gewählte Person nennen die drei
   Ansichten den Weg zur Auswahl und arbeiten wie zuvor mit ihrer eigenen Vorgabe
@@ -118,7 +118,7 @@
     „eher: Y (0,62)“ und die Kopfzeile der Karte die anderen Personen mit Anzahl. Der Reiter
     zeigt „Wahrscheinlich X · N (+M eher andere)“. Karte, Knöpfe und Tasten wie „Vorschläge
     prüfen“ für diese Person („Alle N sind X“, abgewählte werden abgelehnt; „Keines ist X“;
-    „Nicht interessiert“). Nach jeder Entscheidung liest die Seite neu; bestätigte Gesichter
+    „Ganze Gruppe ignorieren“). Nach jeder Entscheidung lädt die Seite neu. Bestätigte Gesichter
     ändern die Referenzen erst mit der Wartung.
   - **Bestätigt** (Modus `person-confirmed`): bestätigte Gesichter der Person. Falsche
     abwählen, dann „N abgewählte sind nicht X“: nur diese erhalten die Ablehnung und werden
@@ -137,7 +137,8 @@
     Kreuz (Doppelklick) und „Ablehnung aufheben“ / „Für alle N Ablehnung aufheben“: nur die
     Ablehnung entfällt (`faces::lift_rejection`), Zuordnung und Referenzauswahl bleiben, das
     Gesicht ist wieder offen und kann vorgeschlagen werden; der Abgleich wird für sein Modell
-    vorgemerkt. Fragezeichen und „nicht interessiert“ wie überall; keine Tasten. Alles
+    vorgemerkt. Fragezeichen und „Gesicht ignorieren“ verhalten sich wie auf den anderen
+    Seiten. Diese Ansicht verwendet keine Gruppentasten. Alles
     blendet sofort aus und ist mit Strg+Z zurückzunehmen (Ablehnung und vorherige Zuordnung
     exakt). Jede Änderung erhöht den Datenstand Gesichter, also auch den Fingerabdruck der
     Statistik.

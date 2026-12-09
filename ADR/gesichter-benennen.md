@@ -5,11 +5,11 @@ Wie Vorschläge und Gruppen entstehen: siehe [Gesichtserkennung](gesichtserkennu
 ## Entscheidung
 
 - **Reiter der Ansicht „Gesichter“:** „Benennen“ (Gruppen unbenannter Gesichter, größte
-  zuerst), „Vorschläge prüfen“ (`suggested` und `auto` je Person, sicherste Gruppen zuerst;
-  Schwelle und Abstand siehe Gesichtserkennung) und „Erledigt“ mit dem Umschalter
-  „Bestätigt | Ignoriert“; „Erledigt“ öffnet die zuletzt gewählte der beiden Seiten; dazu
-  „Ungeeignet“ (siehe unten). Die Reiter nennen ihre Anzahl. Personen, Stammbaum, Graph,
-  Zeitreise und die Gesichter einer Person liegen unter „Personen“ (siehe
+  zuerst), „Vorschläge prüfen“ (`suggested` und `auto` je Person, sicherste Gruppen zuerst,
+  Schwelle und Abstand siehe Gesichtserkennung), „Bestätigt & ignoriert“ und „Manuell
+  benennen“ (siehe unten). Der Umschalter „Bestätigt | Ignoriert“ öffnet die zuletzt gewählte
+  Seite. Die Reiter nennen ihre Anzahl. Stammbaum, gemeinsame Fotos, Zeitreise und die
+  Gesichter einer Person liegen unter „Personen“ (siehe
   [Personen](personen.md)). Alle Mitglieder einer Gruppe sind sichtbar, es gibt keine
   versteckten ausgewählten Gesichter.
 - **Gruppengröße:** Der Regler „Gruppengröße“ steht neben der Kachelgröße im Menü
@@ -18,7 +18,7 @@ Wie Vorschläge und Gruppen entstehen: siehe [Gesichtserkennung](gesichtserkennu
   `GROUP_SIZE_DEFAULT` = 28; Grenzen nicht gemessen). Gespeichert als
   `Settings::face_group_size`, ein fehlender Eintrag heißt 28, Werte außerhalb werden geklemmt
   (`config::group_size`). Ein Parameter von `faces::page_with` schneidet damit alle Reiter mit
-  Gruppen: „Vorschläge prüfen“, „Benennen“, „Bestätigt“, „Ignoriert“, „Ungeeignet“ und alle
+  Gruppen: „Vorschläge prüfen“, „Benennen“, „Bestätigt“, „Ignoriert“, „Manuell benennen“ und alle
   drei Seiten der Personengesichter. Eine Seite hält höchstens 224 Gesichter
   (`config::FACE_PAGE_FACES` = acht Gruppen zu 28) und höchstens acht Gruppen
   (`config::face_groups_per_page`: 5 und 28 → 8, 50 → 4, 100 → 2), damit große Gruppen
@@ -44,7 +44,7 @@ Wie Vorschläge und Gruppen entstehen: siehe [Gesichtserkennung](gesichtserkennu
   liegt (`faces::FaceFolder`; Bereich `ordner/` ≤ Pfad < `ordner0`, also „Party/jpg“ ja,
   „Party2“ nie). Ein Parameter `folder` von `faces::page_with` filtert alle Seiten mit
   Gruppen: „Vorschläge prüfen“ (samt Zahlen des Personenfilters), „Bestätigt“, „Ignoriert“,
-  „Ungeeignet“, „Benennen“ und „Wahrscheinlich X“ (beide Abschnitte), „Bestätigt“ und „Nicht
+  „Manuell benennen“, „Benennen“ und „Wahrscheinlich X“ (beide Abschnitte), „Bestätigt“ und „Nicht
   X“ einer Person. Vorschläge, Referenzen, Werte, Abschnitte und Ordnung bleiben
   sammlungsweit; der Filter schränkt nur die gezeigten Gesichter ein. In „Benennen“ zeigt jede
   gespeicherte Ähnlichkeitsgruppe nur ihre Gesichter aus dem Ordner (größte im Ordner zuerst),
@@ -58,7 +58,7 @@ Wie Vorschläge und Gruppen entstehen: siehe [Gesichtserkennung](gesichtserkennu
   unbemerkt gefiltert ist); solange er gilt, steht „Nur Ordner:“ hervorgehoben mit dem Ordner
   und ✕ (alle Ordner) in der Leiste. Ein Wechsel liest ab Seite 1 neu.
 - **Gruppenkarte:** Namensfeld mit Enter, Personenauswahl mit Tippfilter, bis zu drei
-  Vorschläge mit Porträt, „N Gesichter als X bestätigen“ und „Nicht interessiert“.
+  Vorschläge mit Porträt, „N Gesichter als X bestätigen“ und „Ganze Gruppe ignorieren“.
   Ein Klick auf einen Vorschlag übernimmt den Namen als Entwurf. Die Bestätigung
   nennt den Namen und die Zahl der ausgewählten Gesichter.
   Der Vorschlag ist das Mittel über bis zu fünf Gesichter der Gruppe
@@ -73,15 +73,15 @@ Wie Vorschläge und Gruppen entstehen: siehe [Gesichtserkennung](gesichtserkennu
   der vorgeschlagenen Person (`faces::person_portrait`, je Seite einmal geladen), ihr Name,
   die Anzahl und der Wertebereich der Gruppe („Ähnlichkeit 0,62 bis 0,81“). Aktionen:
   „Alle N sind X“ bestätigt die Gruppe, „Keines ist X“ lehnt die Person für alle Gesichter
-  ab, „Nicht interessiert“ wie in „Benennen“. Sind Kacheln abgewählt, heißt der erste Knopf
+  ab, „Ganze Gruppe ignorieren“ wie in „Benennen“. Sind Kacheln abgewählt, heißt der erste Knopf
   „N sind X“ und lehnt die abgewählten ab. Wer eine andere Person meint, lehnt ab und benennt
   die Gesichter unter „Benennen“. Über den Gruppen steht ein Personenfilter mit Tippfilter;
   er nennt nur Personen mit offenen Vorschlägen samt Anzahl, „Alle Personen zeigen“ hebt ihn
   auf. Der Filter gilt für die Sitzung und endet mit dem Wechsel der Sammlung.
-- **Reiter „Ungeeignet“** (`faces::page`, Modus `unsuitable`): genau die offenen Gesichter
+- **Reiter „Manuell benennen“** (`faces::page`, Modus `unsuitable`): genau die offenen Gesichter
   ohne Gruppe des aktiven Modells (`faces::UNSUITABLE`), also die Zahl
   `Status::unsuitable` = offen minus gruppiert, die „Benennen“ als Hinweis nennt; der Hinweis
-  hat den Knopf „Ungeeignete Gesichter ansehen“. Neueste Fotos zuerst, Gesichter eines Fotos
+  hat den Knopf „Manuell benennen“. Neueste Fotos zuerst, Gesichter eines Fotos
   nebeneinander, Gruppen der gewählten Größe; keine Namensvorschläge. Hier beginnen alle
   Kacheln abgewählt, ein Klick wählt aus (hervorgehoben, nicht durchgestrichen); „Alle
   auswählen“ und „Auswahl aufheben“ gelten für die Karte. „N benennen“ (Name oder Person)
@@ -97,7 +97,7 @@ Wie Vorschläge und Gruppen entstehen: siehe [Gesichtserkennung](gesichtserkennu
   hervorgehobene Symbole (eine gemeinsame Funktion `tile_icons` für alle Gruppenkarten),
   von links: durchgestrichener Kreis („nicht interessiert“), Kreuz, Haken, Fragezeichen. Der
   Kreis steht auf allen Seiten außer „Ignoriert“; Doppelklick ignoriert nur dieses Gesicht
-  (`Decision::OneIgnore`, derselbe Weg wie „Nicht interessiert“: maschinelle Zuordnung
+  (`Decision::OneIgnore`, derselbe Weg wie „Ganze Gruppe ignorieren“: maschinelle Zuordnung
   entfällt, bestätigte Identität bleibt, keine Ablehnung). Haken und Kreuz gibt es nur, wenn die Gruppe eine
   Zielperson X hat (`tile_target`): in „Vorschläge prüfen“ und „Wahrscheinlich X“ die
   vorgeschlagene Person, in „Benennen“ der sichere Vorschlag von „Ist das X?“. Auf Seiten
@@ -105,7 +105,7 @@ Wie Vorschläge und Gruppen entstehen: siehe [Gesichtserkennung](gesichtserkennu
   Gruppe, dort gibt es nur das Kreuz. Auf „Nicht X“ einer Person (`TileTarget::lift`) tragen
   die Gesichter die Ablehnung schon: Der Haken heißt „das ist doch X“ (Ablehnung entfällt, `user`
   wie oben), das Kreuz „Ablehnung aufheben“ (`Decision::OneLift`, nur die Ablehnung, siehe
-  [Personen](personen.md)). „Ungeeignet“, „Ignoriert“ und Gruppen ohne Zielperson
+  [Personen](personen.md)). „Manuell benennen“, „Ignoriert“ und Gruppen ohne Zielperson
   haben weder Haken noch Kreuz. **Doppelklick** auf den Haken bestätigt genau dieses Gesicht
   als X (`user`), Doppelklick auf das Kreuz lehnt X für genau dieses Gesicht ab (gespeicherte
   Ablehnung; trug es X, wird es unbenannt) – derselbe Weg wie „Bestätigen“ bzw. „Keines ist
@@ -127,12 +127,13 @@ Wie Vorschläge und Gruppen entstehen: siehe [Gesichtserkennung](gesichtserkennu
   solange die Knöpfe aktiv wären: `J` bestätigt den Vorschlag und `N` lehnt ihn ab (in
   „Vorschläge prüfen“ und in „Benennen“, dort nur bei einem sicheren Vorschlag).
   `1` bis `3` wählen einen Vorschlag in „Benennen“ als Entwurf, Enter bestätigt den Entwurf.
-  `Entf` heißt „Nicht interessiert“ (beide Reiter; `J`, `N`, `Entf` ebenso in „Wahrscheinlich
-  X“ der Personenseite). „Bestätigt“, „Ignoriert“ und „Ungeeignet“ haben keine Tasten. Die Hinweistexte der Knöpfe der obersten Gruppe nennen die Taste. Nach einer
-  Entscheidung per Taste erhält das Namensfeld der nächsten Gruppe keinen Fokus, damit die
+  `Entf` ignoriert die ganze Gruppe. `J`, `N` und `Entf` gelten ebenso in „Wahrscheinlich
+  X“ der Personenseite. „Bestätigt“, „Ignoriert“ und „Manuell benennen“ haben keine
+  Gruppentasten. Die Hinweistexte der Knöpfe der obersten Gruppe nennen die Taste.
+  Nach einer Entscheidung per Taste erhält das Namensfeld der nächsten Gruppe keinen Fokus, damit die
   Tasten weiter gelten; nach einem Klick oder Enter erhält es ihn wie bisher.
 - **Einzeln benennen:** Jede Gesichtskachel (Gruppenkarten in „Benennen“, „Vorschläge
-  prüfen“ und „Erledigt“, Referenzporträt der Karte und von „Ist das X?“, Porträt in den
+  prüfen“ und „Bestätigt & ignoriert“, Referenzporträt der Karte und von „Ist das X?“, Porträt in den
   Personendetails, Kacheln, Abschnittsansicht und große Vorschau der Zeitreise) hat ein
   Rechtsklickmenü „Einzeln benennen …“; der Hinweistext nennt „Rechtsklick: einzeln
   benennen“ (Gruppenkacheln: „… oder Foto in der Sammlung zeigen“, dazu die Kachelsymbole).
@@ -153,7 +154,7 @@ Wie Vorschläge und Gruppen entstehen: siehe [Gesichtserkennung](gesichtserkennu
   wieder gruppiert; es erscheint unter „Benennen“. Die Statusmeldung nennt das
   („2 abgelehnt, jetzt unter Benennen“). Ohne jede Auswahl gilt „keines davon ist diese
   Person“; das setzt eine bestehende Person voraus, damit keine Person ohne Gesicht entsteht.
-- **Nicht interessiert** setzt `ignored=1` für die ganze Gruppe. Vorkommen, Rahmen und
+- **Ganze Gruppe ignorieren** setzt `ignored=1` für die ganze Gruppe. Vorkommen, Rahmen und
   Vektoren bleiben; bestätigte Identitäten bleiben; maschinelle Zuordnungen entfallen.
   Ignorierte Gesichter sind weder Referenz noch negatives Beispiel. Interesse und Identität
   sind getrennte Entscheidungen.
@@ -232,7 +233,7 @@ Wie Vorschläge und Gruppen entstehen: siehe [Gesichtserkennung](gesichtserkennu
 
 ## Grenzen
 
-Gesichter ohne Namensmerkmale (Qualität unter 0,5) erscheinen nur unter „Ungeeignet“ und am
+Gesichter ohne Namensmerkmale (Qualität unter 0,5) erscheinen nur unter „Manuell benennen“ und am
 Foto; noch nicht gruppierte Gesichter stehen bis zur Gruppierung ebenfalls dort. Die
 Kachelablage wächst unbegrenzt und ist löschbar. Kachel und Mausvorschau übergeben die
 Ausrichtung 1 als Rückfall; fehlt einer Datei die eingebettete Ausrichtung, während die

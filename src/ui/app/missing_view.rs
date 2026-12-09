@@ -121,7 +121,7 @@ impl PhotoApp {
             if ui
                 .add_enabled(!self.busy(), egui::Button::new("Erneut suchen"))
                 .on_hover_text(
-                    "Liest die ganze Sammlung neu (Bestand aktualisieren). Wiedergefundene \
+                    "Liest die ganze Sammlung neu. Wiedergefundene \
                      Dateien gelten danach wieder als vorhanden.",
                 )
                 .clicked()
