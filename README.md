@@ -19,8 +19,8 @@ Import und Standardbildvorschau keine Python-Installation.
 Direktstart: `target\release\foto-importer.exe`. Ein portables ZIP entsteht mit
 `powershell -File scripts\build-release.ps1`; alte Pakete bleiben erhalten.
 
-* **Importieren:** Quelle wählen, Datumsmethode einstellen, Tage markieren,
-  Ziel und einen gültigen Ordnernamen wählen, Zielplan prüfen, sicher importieren.
+* **Importieren:** Quelle wählen, Tage per Datum ansehen und per Kontrollkästchen zum
+  Import auswählen, Ziel und Unterordner angeben, vollständigen Zielpfad prüfen.
 * **Sammlung wählen:** einmal links in der Seitenleiste; **Wechseln …** öffnet einen
   anderen Ordner.
 * **Sammlung:** im Raster suchen und rechts Foto samt

@@ -31,32 +31,38 @@ fn import_plan_stays_inside_minimum_and_default_windows() {
             "plan extends beyond window: {bounds:?} at {size:?}"
         );
         assert!(bounds.left() >= 190.0);
+        assert!(
+            bounds.bottom() <= size[1],
+            "plan extends below window: {bounds:?} at {size:?}"
+        );
     }
 }
 #[test]
-fn the_first_click_shows_a_day_and_the_second_toggles_its_import() {
+fn preview_and_import_selection_are_independent() {
     let context = egui::Context::default();
     let creation = eframe::CreationContext::_new_kittest(context.clone());
     let mut app = PhotoApp::with_settings(&creation, Settings::default());
     app.focused = "2026-11-03".into();
-    app.click_day("2026-11-04");
+    app.preview_import_day("2026-11-04");
     assert_eq!(app.focused, "2026-11-04");
-    assert!(app.selected.is_empty(), "der erste Klick wählt nichts aus");
-    app.click_day("2026-11-04");
-    assert!(app.selected.contains("2026-11-04"));
-    app.click_day("2026-11-04");
+    app.preview_import_day("2026-11-04");
+    assert!(app.selected.is_empty());
+    app.set_import_day_selected("2026-11-03", true);
+    assert!(app.selected.contains("2026-11-03"));
+    assert_eq!(app.focused, "2026-11-04");
+    app.set_import_day_selected("2026-11-03", false);
     assert!(app.selected.is_empty());
     assert_eq!(app.focused, "2026-11-04");
     assert_eq!(
-        import_view::day_label("2026-11-04", 1, true, None),
-        "✔ 2026-11-04\n1 Datei"
+        import_view::day_label("2026-11-04", 1, None),
+        "2026-11-04\n1 Datei"
     );
     assert_eq!(
-        import_view::day_label("2026-11-04", 2, false, None),
+        import_view::day_label("2026-11-04", 2, None),
         "2026-11-04\n2 Dateien"
     );
     assert_eq!(
-        import_view::day_label("2026-11-04", 2, false, Some(import_queue::DayMark::Queued)),
+        import_view::day_label("2026-11-04", 2, Some(import_queue::DayMark::Queued)),
         "2026-11-04\n2 Dateien · ⏳ eingeplant"
     );
     // Häkchen und Markierungen müssen in den Schriften der Anwendung vorhanden sein.
@@ -95,8 +101,7 @@ fn queue_app(source: &Path, target: &Path) -> anyhow::Result<PhotoApp> {
 
 fn queue_days(app: &mut PhotoApp, days: &[&str], folder: &str) {
     for day in days {
-        app.click_day(day);
-        app.click_day(day);
+        app.set_import_day_selected(day, true);
     }
     app.folder_name = folder.into();
     app.queue_import();
@@ -131,11 +136,10 @@ fn queuing_an_import_clears_the_selection_and_marks_the_days() -> anyhow::Result
     assert!(marks.get("2026-11-02").is_some_and(|m| m.locked()));
     assert!(!marks.contains_key("2026-11-03"));
     // Ein festgelegter Tag lässt sich nicht erneut wählen, der nächste schon.
-    app.click_day("2026-11-01");
-    app.click_day("2026-11-01");
+    app.preview_import_day("2026-11-01");
+    app.set_import_day_selected("2026-11-01", true);
     assert!(app.selected.is_empty());
-    app.click_day("2026-11-03");
-    app.click_day("2026-11-03");
+    app.set_import_day_selected("2026-11-03", true);
     assert!(app.selected.contains("2026-11-03"));
     wait_for_tasks(&mut app);
     assert_eq!(batch_states(&app), [import_queue::BatchState::Done]);
@@ -233,8 +237,7 @@ fn a_failing_import_does_not_stop_the_next_one() -> anyhow::Result<()> {
         2
     );
     // Ein fehlgeschlagener Tag ist wieder wählbar.
-    app.click_day("2026-11-01");
-    app.click_day("2026-11-01");
+    app.set_import_day_selected("2026-11-01", true);
     assert!(app.selected.contains("2026-11-01"));
     Ok(())
 }

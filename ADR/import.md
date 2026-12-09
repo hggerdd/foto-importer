@@ -15,7 +15,9 @@
   zeigt ruhig „Quelle nicht verbunden: …“, das Diagnose-Log eine INFO-Zeile. Liest der Nutzer
   die Quelle ausdrücklich ein („Neu einlesen“, Ordnerwahl) oder importiert er, bleiben Fehler
   Fehler.
-- **Ordnername** wird vor dem Start geprüft; der Zielplan ist vor dem Kopieren sichtbar.
+- **Ordnername** wird vor dem Start geprüft. Direkt an der Importaktion stehen die
+  ausgewählte Dateizahl, der vollständige Pfad des geplanten Unterordners (sobald gültig)
+  und bei gesperrter Aktion der nächste fehlende Schritt.
 - **Warteschlange:** „Sicher importieren“ legt die gewählten Tage als Import fest und ist
   immer möglich, auch während ein anderer läuft. Ziel, Ordnername, DNG, Überspringen und
   Dateiliste gelten ab der Festlegung. Die UI hält die Imports in Reihenfolge und startet
@@ -43,8 +45,10 @@
   `.myfotomanager`, fällt der Eintrag weg.
 - **Tagesstreifen nach dem Festlegen:** Auswahl, angezeigter Tag und Ordnername werden
   sofort geleert. Tage zeigen den Stand ihres letzten Imports derselben Quelle: eingeplant
-  und laufend ausgegraut und nicht wählbar, importiert ausgegraut (bewusster zweiter Klick
-  wählt erneut, „Alle auswählen“ nicht), Fehler hervorgehoben und wieder wählbar.
+  und laufend ausgegraut und gesperrt, importiert mit „Erneut importieren“ ausdrücklich
+  wählbar, Fehler hervorgehoben und wieder wählbar. Ein Klick auf das Datum zeigt die
+  Vorschau. Ein eigenes Kontrollkästchen bestimmt die Importauswahl. „Alle auswählen“
+  überspringt eingeplante, laufende und bereits importierte Tage.
 - **Vorrang:** Imports haben höchste Priorität. Während Imports warten oder laufen, starten
   weder die Aufnahme in die Sammlung noch Hintergrundschreiber oder die automatische
   Analyse; ein neuer Import stoppt sie sofort.
