@@ -14,6 +14,16 @@ impl PhotoApp {
             );
             return;
         }
+        if self.face_page.groups.is_empty()
+            && self.face_page.status.total == 0
+            && self.face_folder.is_none()
+            && self.setup_needed()
+        {
+            if !self.face_page_loading(ui) {
+                self.empty_face_tab(ui);
+            }
+            return;
+        }
         let counts = self.tab_counts();
         let (confirmed, ignored) = (counts.confirmed, counts.ignored);
         let done = done_tab(&self.face_mode);
@@ -109,10 +119,20 @@ impl PhotoApp {
                 "Die Analyse läuft.",
                 "Offene Gesichtsgruppen erscheinen nach der Analyse unter Benennen.",
             )
-        } else if self.face_page.status.embedder.is_empty() {
+        } else if self.setup_needed() && self.face_page.status.analysed_photos == 0 {
             (
-                "Noch keine Gesichter.",
-                "Starte oben mit „Fotos analysieren“. Anschließend kannst du erkannte Gesichter benennen.",
+                "Gesichtserkennung noch nicht eingerichtet",
+                "Richte die Gesichtserkennung oben ein. Danach kann die App Gesichter auf deinen Fotos finden.",
+            )
+        } else if self.face_page.status.present_photos == 0 {
+            (
+                "Noch keine Fotos für die Gesichtserkennung",
+                "Importiere Fotos oder lies vorhandene Fotos in die Sammlung ein.",
+            )
+        } else if self.face_page.status.analysed_photos == 0 {
+            (
+                "Noch keine Fotos analysiert",
+                "Starte die Fotoanalyse oben. Danach kannst du erkannte Gesichter benennen.",
             )
         } else if self.face_mode == "review" && self.review_person.is_some() {
             (
@@ -123,6 +143,11 @@ impl PhotoApp {
             (
                 "Keine offenen Namensvorschläge.",
                 "Bestätige Gesichter, damit die App geeignete Beispiele für den nächsten Abgleich hat.",
+            )
+        } else if self.face_mode == "unknown" {
+            (
+                "Keine Gesichter zum Benennen",
+                "Weitere Gesichter können nach der Fotoanalyse hier erscheinen. Namensvorschläge findest du unter „Vorschläge prüfen“.",
             )
         } else {
             (
@@ -170,7 +195,7 @@ impl PhotoApp {
     /// auch die Tasten der obersten Gruppe und Strg+Z.
     pub(super) fn face_toolbar(&mut self, ui: &mut egui::Ui) {
         self.face_folder_bar(ui);
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             let loading = self.tasks.iter().any(|task| task.kind == JobKind::Faces);
             let pages = self
                 .face_page
@@ -187,20 +212,25 @@ impl PhotoApp {
             if ui.button("Aktualisieren").clicked() {
                 self.refresh_faces();
             }
-            ui.add_space(12.0);
-            ui.spacing_mut().slider_width = 200.0;
-            let slider = ui
-                .add(
-                    egui::Slider::new(&mut self.settings.face_tile_scale, 0.0..=1.0)
-                        .show_value(false)
-                        .text("Größe"),
+            egui::containers::menu::MenuButton::new("Darstellung")
+                .config(
+                    egui::containers::menu::MenuConfig::new()
+                        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside),
                 )
-                .on_hover_text("Größe der Gesichter. Mitte ist die Standardgröße.");
-            if slider.drag_stopped() || (slider.changed() && !slider.dragged()) {
-                self.save();
-            }
-            ui.add_space(12.0);
-            self.group_size_slider(ui);
+                .ui(ui, |ui| {
+                    ui.spacing_mut().slider_width = 160.0;
+                    let slider = ui
+                        .add(
+                            egui::Slider::new(&mut self.settings.face_tile_scale, 0.0..=1.0)
+                                .show_value(false)
+                                .text("Kachelgröße"),
+                        )
+                        .on_hover_text("Größe der Gesichter. Mitte ist die Standardgröße.");
+                    if slider.drag_stopped() || (slider.changed() && !slider.dragged()) {
+                        self.save();
+                    }
+                    self.group_size_slider(ui);
+                });
         });
     }
     /// Zahlen der Reiter: mit Ordnerfilter die des Ordners, sonst die der Sammlung.
@@ -652,12 +682,12 @@ impl PhotoApp {
             // Auch kleine Gruppen belegen die volle Breite statt auf ihren Inhalt zu schrumpfen.
             ui.set_min_width(ui.available_width());
             ui.push_id(&key, |ui| {
+                let selected = group
+                    .iter()
+                    .filter(|f| !draft.excluded.contains(&f.id))
+                    .count();
                 if let Some(person) = &proposed {
-                    let selected = group
-                        .iter()
-                        .filter(|f| !draft.excluded.contains(&f.id))
-                        .count();
-                    ui.horizontal(|ui| {
+                    ui.horizontal_wrapped(|ui| {
                         let size = egui::vec2(56.0, 56.0);
                         match self.face_page.portraits.get(&person.id) {
                             Some(face) => {
@@ -771,7 +801,7 @@ impl PhotoApp {
                             .corner_radius(4.0_f32)
                             .inner_margin(6.0_f32)
                             .show(ui, |ui| {
-                                ui.horizontal(|ui| {
+                                ui.horizontal_wrapped(|ui| {
                                     let size = egui::vec2(40.0, 40.0);
                                     match proposals.as_ref().and_then(|p| p.portraits.get(person)) {
                                         Some(face) => {
@@ -806,24 +836,28 @@ impl PhotoApp {
                                             .size(17.0)
                                             .strong(),
                                     );
-                                    let yes = ui.add_enabled(!busy, egui::Button::new("Ja"));
+                                    let yes = ui.add_enabled(
+                                        !busy && selected > 0,
+                                        egui::Button::new(name_confirmation_label(selected, name)),
+                                    );
                                     if key_hint(yes, top, "J").clicked() {
-                                        draft.person = Some(*person);
-                                        draft.name = name.clone();
-                                        decision = Some(Decision::Pick(0));
+                                        decision = Some(Decision::ConfirmSuggestion);
                                     }
-                                    let no = ui.add_enabled(!busy, egui::Button::new("Nein"));
+                                    let no = ui.add_enabled(
+                                        !busy,
+                                        egui::Button::new(reject_label(group.len(), name)),
+                                    );
                                     if key_hint(no, top, "N").clicked() {
                                         decision = Some(Decision::RejectSure);
                                     }
                                 });
                             });
                     }
-                    ui.horizontal(|ui| {
+                    ui.horizontal_wrapped(|ui| {
                         ui.label(RichText::new(format!("{} Gesichter", group.len())).strong());
                         let response = ui.add(
                             egui::TextEdit::singleline(&mut draft.name)
-                                .hint_text("Name eingeben, Enter bestätigen")
+                                .hint_text("Name eingeben")
                                 .desired_width(240.0),
                         );
                         if focus && !response.has_focus() {
@@ -831,9 +865,6 @@ impl PhotoApp {
                         }
                         if response.changed() {
                             draft.person = None;
-                        }
-                        if response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
-                            decision = Some(Decision::Confirm);
                         }
                         let mut chosen = draft.person;
                         let items = select::person_choices(&self.face_page.people, None);
@@ -850,9 +881,17 @@ impl PhotoApp {
                                 draft.name = found.name.clone();
                             }
                         }
-                        if ui
-                            .add_enabled(!busy, egui::Button::new("Bestätigen"))
-                            .clicked()
+                        let name = draft.name.trim();
+                        let can_confirm = !busy && selected > 0 && !name.is_empty();
+                        let confirm = ui.add_enabled(
+                            can_confirm,
+                            egui::Button::new(name_confirmation_label(selected, name)),
+                        );
+                        let confirm = key_hint(confirm, top, "Enter");
+                        if can_confirm
+                            && (confirm.clicked()
+                                || response.lost_focus()
+                                    && ui.input(|i| i.key_pressed(egui::Key::Enter)))
                         {
                             decision = Some(Decision::Confirm);
                         }
@@ -863,12 +902,12 @@ impl PhotoApp {
                     });
                     if let Some(proposals) = &proposals {
                         ui.horizontal_wrapped(|ui| {
-                            ui.label(RichText::new("Ähnlichste Personen:").small().weak());
+                            ui.label(RichText::new("Namensvorschlag auswählen").small());
                             for (index, (person, name, score)) in proposals.items.iter().enumerate()
                             {
                                 let detail = crate::core::progress::decimal(*score, 2);
                                 let hint =
-                                    top.then(|| format!("Taste {} (oberste Gruppe)", index + 1));
+                                    top.then(|| format!("Name auswählen · Taste {}", index + 1));
                                 if Self::suggestion_chip(
                                     &mut self.thumbnails,
                                     ui,
@@ -883,7 +922,6 @@ impl PhotoApp {
                                 ) {
                                     draft.person = Some(*person);
                                     draft.name = name.clone();
-                                    decision = Some(Decision::Pick(index));
                                 }
                             }
                         });
@@ -1079,8 +1117,8 @@ impl PhotoApp {
     }
 
     /// Tasten für die oberste Gruppe in „Benennen“ und „Vorschläge prüfen“: `J` bestätigt
-    /// den Vorschlag, `N` lehnt ihn ab (beide nur in „Vorschläge prüfen“), `1` bis `3`
-    /// übernehmen einen der Vorschläge in „Benennen“, `Entf` heißt „Nicht interessiert“.
+    /// den Vorschlag, `N` lehnt ihn ab, `1` bis `3` wählen einen Namensentwurf in
+    /// „Benennen“ und Enter bestätigt den Entwurf dort. `Entf` heißt „Nicht interessiert“.
     /// Nur ohne Fokus in einem Feld und solange die Knöpfe aktiv wären.
     pub(super) fn face_shortcuts(&mut self, ctx: &egui::Context) {
         let review = match self.page_mode() {
@@ -1090,6 +1128,7 @@ impl PhotoApp {
         };
         if self.naming_blocked()
             || self.recognition_tools_open
+            || egui::Popup::is_any_open(ctx)
             || ctx.memory(|m| m.focused().is_some())
         {
             return;
@@ -1116,23 +1155,46 @@ impl PhotoApp {
             && sure_for_group(&self.face_page, &group).is_some()
             && pressed(egui::Key::J)
         {
-            Decision::Pick(0)
+            Decision::ConfirmSuggestion
         } else if !review
             && sure_for_group(&self.face_page, &group).is_some()
             && pressed(egui::Key::N)
         {
             Decision::RejectSure
+        } else if !review && pressed(egui::Key::Enter) {
+            let ready = self.drafts.get(&draft_key(&group)).is_some_and(|draft| {
+                !draft.name.trim().is_empty()
+                    && group.iter().any(|face| !draft.excluded.contains(&face.id))
+            });
+            if !ready {
+                return;
+            }
+            Decision::Confirm
         } else if let Some(index) = [egui::Key::Num1, egui::Key::Num2, egui::Key::Num3]
             .into_iter()
             .position(pressed)
             .filter(|_| !review)
         {
-            Decision::Pick(index)
+            self.choose_group_suggestion(&group, index);
+            return;
         } else {
             return;
         };
         if self.decide_group(&group, decision) {
             self.face_keys = true;
+        }
+    }
+
+    fn choose_group_suggestion(&mut self, group: &[Face], index: usize) {
+        if let Some((person, name, _)) = self
+            .face_page
+            .suggestions
+            .get(&group[0].id)
+            .and_then(|found| found.items.get(index))
+        {
+            let draft = self.drafts.entry(draft_key(group)).or_default();
+            draft.person = Some(*person);
+            draft.name.clone_from(name);
         }
     }
 
@@ -1172,16 +1234,13 @@ impl PhotoApp {
                 (ids, BTreeSet::new(), Some(person), String::new(), false)
             }
             Decision::Ignore => (ids, kept, person, name, true),
-            Decision::Pick(index) => {
-                let Some((person, name, _)) = self
-                    .face_page
-                    .suggestions
-                    .get(&ids[0])
-                    .and_then(|found| found.items.get(index))
-                    .cloned()
-                else {
+            Decision::ConfirmSuggestion => {
+                let Some((person, name, _)) = sure_for_group(&self.face_page, group) else {
                     return false;
                 };
+                if kept.is_empty() {
+                    return false;
+                }
                 (ids, kept, Some(person), name, false)
             }
             Decision::NameSelected => {
@@ -1319,8 +1378,8 @@ pub(super) enum Decision {
     RejectSure,
     /// „Nicht interessiert“.
     Ignore,
-    /// Den Vorschlag mit dieser Nummer (ab 0) übernehmen.
-    Pick(usize),
+    /// Den hervorgehobenen sicheren Vorschlag bestätigen.
+    ConfirmSuggestion,
     /// Nur die ausgewählten Gesichter benennen („Ungeeignet“); die übrigen bleiben offen.
     NameSelected,
     /// Die ausgewählten Gesichter sind „Kein Gesicht“ („Ungeeignet“).
@@ -1862,6 +1921,17 @@ fn confirm_label(selected: usize, total: usize, name: &str) -> String {
         (1, _) => format!("1 ist {name}"),
         (s, t) if s == t => format!("Alle {t} sind {name}"),
         (s, _) => format!("{s} sind {name}"),
+    }
+}
+
+fn name_confirmation_label(selected: usize, name: &str) -> String {
+    if name.is_empty() {
+        "Namen bestätigen".into()
+    } else {
+        format!(
+            "{} als {name} bestätigen",
+            plural(selected, "Gesicht", "Gesichter")
+        )
     }
 }
 
