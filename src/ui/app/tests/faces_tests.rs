@@ -1119,8 +1119,7 @@ fn rejections(root: &Path) -> anyhow::Result<Vec<(i64, i64)>> {
     Ok(rows)
 }
 
-const IGNORE_LABEL: &str =
-    "Doppelklick: ein Gesicht, aber nicht interessant (nur dieses ignorieren)";
+const IGNORE_LABEL: &str = "Doppelklick: dieses Gesicht ignorieren";
 
 /// Kachelsymbole: Einfachklick auf Haken oder Kreuz bewirkt nichts und schaltet keine Auswahl
 /// um; Doppelklick bestätigt bzw. lehnt genau dieses Gesicht ab, die Gruppe bleibt mit den

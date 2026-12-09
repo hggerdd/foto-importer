@@ -1040,7 +1040,7 @@ impl PhotoApp {
                 .on_hover_text("Sammlung nach dieser Person filtern")
                 .clicked();
             graph = ui
-                .button("Im Graph zeigen")
+                .button("In „Gemeinsame Fotos“ zeigen")
                 .on_hover_text("Gemeinsame Fotos und Beziehungen als Netzwerk")
                 .clicked();
             tree = ui

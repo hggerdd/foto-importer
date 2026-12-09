@@ -51,7 +51,7 @@ buffalo_l `w600k_r50.onnx`, 512-d; nur nicht kommerziell lizenziert)
   Ablehnungen, Ignorieren, „Kein Gesicht“ hängen am Gesicht und gelten unverändert; Pins und
   Ausschlüsse sind je Modell gespeichert und werden beim Umschalten in das Zielmodell
   übernommen (die des bisherigen Modells bleiben). Gesichter ohne
-  ArcFace-Vektor stehen unter ArcFace bei „Ungeeignet“.
+  ArcFace-Vektor stehen unter ArcFace bei „Manuell benennen“.
 - **Neue Gesichter:** Ist ArcFace aktiv, rechnet die normale Analyse den ArcFace-Vektor gleich
   mit (auch bei der Nachberechnung kleiner Gesichter); ist es nicht aktiv, erst der nächste
   ausdrückliche Lauf. Findet eine Neuanalyse ein Gesicht mit neuen Landmarks wieder, werden
@@ -74,8 +74,8 @@ buffalo_l `w600k_r50.onnx`, 512-d; nur nicht kommerziell lizenziert)
 - **Neuanalyse** ordnet Gesichter innerhalb derselben Quelle über die Überdeckung (IoU ab
   0,5) zu. Nicht wiedergefundene bestätigte oder ignorierte Gesichter bleiben als historisch
   (`retained`) erhalten; übrige werden gelöscht. Vor einem Detektorwechsel entsteht eine Sicherung.
-- **„Kein Gesicht“** (`faces::mark_not_face`, Reiter „Ungeeignet“) ist eine Nutzerentscheidung
-  je Gesicht: `faces.ignored = 2` (`faces::NOT_A_FACE`; 0 aktiv, 1 „Nicht interessiert“), ohne
+- **„Kein Gesicht“** (`faces::mark_not_face`, Reiter „Manuell benennen“) ist eine Nutzerentscheidung
+  je Gesicht: `faces.ignored = 2` (`faces::NOT_A_FACE`; 0 aktiv, 1 „Gesicht ignorieren“), ohne
   Schemaänderung, Zuordnung und Referenzauswahl entfallen, Vorkommen und Foto bleiben. Weil
   alle aktiven Abfragen `ignored=0` und „Ignoriert“ `ignored=1` prüfen, fällt ein solches
   Gesicht aus allen Zählungen, Gruppen, Vorschlägen, dem Abgleich und dem Reiter „Ignoriert“;

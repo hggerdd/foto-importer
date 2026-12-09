@@ -23,20 +23,21 @@ Direktstart: `target\release\foto-importer.exe`. Ein portables ZIP entsteht mit
   Import auswählen, Ziel und Unterordner angeben, vollständigen Zielpfad prüfen.
 * **Sammlung wählen:** einmal links in der Seitenleiste; **Wechseln …** öffnet einen
   anderen Ordner.
-* **Sammlung:** im Raster suchen und rechts Foto samt
-  Metadaten prüfen. **Bestand** enthält Aktualisierung, Metadatenimport und
-  Integritätsprüfung. **Filter** öffnet die kombinierten Suchkriterien.
+* **Sammlung:** im Raster suchen und rechts Foto samt Metadaten prüfen.
+  Unter **Fotos einlesen und prüfen** lassen sich vorhandene Fotos aufnehmen,
+  Metadaten lesen und Dateien auf Fehler prüfen. **Filter** öffnet die Suchkriterien.
   Die Suchzeile findet auch bestätigte Personennamen. **Gesichter** und
   **Personen** in den Bildmetadaten lassen sich als Suchkriterien übernehmen.
   Unter **Filter** kann man die Anzahl erkannter Gesichter mit Datum,
   Kamera oder weiteren Kriterien kombinieren.
   Für **Nur diese Personen · kein weiteres erkanntes Gesicht** wähle
   die gewünschte Person unter **Alle diese Personen**. Nach einem Wechsel
-  der Erkennungsregel startet **Gesichter → Fotos analysieren** die nötige
-  Neuanalyse. Auch schwache, unbenannte Treffer zählen bei der Suche.
-* **Gesichter:** Fotos analysieren, Gruppen benennen oder ignorieren, Vorschläge
-  prüfen; **Erledigt** zeigt Bestätigte und Ignorierte. Abgewählte
-  Gruppenmitglieder werden für den Namen abgelehnt. Rücknahme schützt spätere
+  der Erkennungsregel lässt sich die Neuanalyse unter **Gesichter** starten.
+  Auch schwache, unbenannte Treffer zählen bei der Suche.
+* **Gesichter:** Fotos analysieren, Gruppen benennen oder ignorieren und Vorschläge
+  prüfen. **Bestätigt & ignoriert** zeigt bearbeitete Gesichter. Unter **Manuell
+  benennen** stehen ungruppierte Gesichter ohne Namensvorschläge. Abgewählte
+  Gruppenmitglieder werden beim Bestätigen für den Namen abgelehnt. Rücknahme schützt spätere
   Nutzerentscheidungen. Die Statuszeile nennt den Stand und den nächsten Schritt.
   **Automatik & Werkzeuge** zeigt Fotoanalyse, Referenzauswahl nach Bestätigungen
   und Abgleich für Namensvorschläge sowie den Zeitplan und enthält Einrichtung,
@@ -45,21 +46,18 @@ Direktstart: `target\release\foto-importer.exe`. Ein portables ZIP entsteht mit
   Bildschirmposition, soweit die Liste genug Platz zum Scrollen bietet.
   Namen am Bild lassen sich anklicken; Details bieten Löschen und Referenzaktionen.
 * **Personen:** Die Übersicht bietet Bearbeitung, Fotosuche, Zusammenführung
-  und Familienbeziehungen. **Stammbaum**, **Graph** und **Zeitreise** zeigen die
-  in der Tabelle gewählte Person. Der Graph zeigt gemeinsame Fotos: dickere Linien
-  stehen für mehr gemeinsame Aufnahmen, gestrichelte für eingetragene
-  Beziehungen ohne gemeinsames Foto.
+  und Familienbeziehungen. **Stammbaum**, **Gemeinsame Fotos** und **Zeitreise** zeigen die
+  in der Tabelle gewählte Person. Unter **Gemeinsame Fotos** stehen dickere Linien
+  für mehr gemeinsame Aufnahmen und gestrichelte Linien für eingetragene Beziehungen
+  ohne gemeinsames Foto.
 * **Aufgaben:** Fortschritt, Abbruch und sitzungsbezogener Verlauf.
 
 ExifTool für Sammlungsexif und RAW-Vorschauen, Adobe DNG Converter für optionale
 NEF-Konvertierung separat installieren. Werkzeugpfade in Einstellungen wählen.
-Für die Gesichtsanalyse unter **Personen** oder **Einstellungen** auf
-**ONNX Runtime herunterladen** klicken. Die App prüft das Microsoft-Paket
-für Windows x64, legt es im Benutzerprofil ab und speichert den DLL-Pfad.
-Falls zuvor eine andere Runtime geladen war, ist ein Neustart nötig.
-Anschließend **YuNet und SFace installieren** wählen. Die App verwendet passende
-lokale Dateien oder lädt die Gewichte von OpenCV Zoo, prüft sie und speichert
-den Modellordner im Benutzerprofil. [Modellanleitung](models/README.md)
+Wähle unter **Gesichter** oder **Einstellungen** die Aktion **Gesichtserkennung
+einrichten**. Die App lädt bei Bedarf die Windows-Laufzeit von Microsoft und die
+Standardmodelle von OpenCV Zoo. Falls zuvor eine andere Laufzeit geladen war,
+ist ein Neustart nötig. [Modellanleitung](models/README.md)
 
 Originale werden ausschließlich gelesen. Vollständige Kopien werden unter freien
 Zielnamen veröffentlicht. Vorhandene Zieldateien bleiben erhalten.

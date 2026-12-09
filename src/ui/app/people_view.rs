@@ -6,7 +6,7 @@ use super::*;
 pub(super) const PERSON_MODES: [(PersonMode, &str); 6] = [
     (PersonMode::Overview, "Übersicht"),
     (PersonMode::Tree, "Stammbaum"),
-    (PersonMode::Graph, "Graph"),
+    (PersonMode::Graph, "Gemeinsame Fotos"),
     (PersonMode::Time, "Zeitreise"),
     (PersonMode::Faces, "Gesichter"),
     (PersonMode::Stats, "Statistik"),

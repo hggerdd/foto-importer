@@ -2,7 +2,7 @@ use super::*;
 
 impl PhotoApp {
     /// Ansicht „Gesichter“: Statuszeile, dann die Reiter „Benennen“, „Vorschläge prüfen“,
-    /// „Erledigt“ (dort der Umschalter „Bestätigt | Ignoriert“) und „Ungeeignet“.
+    /// „Bestätigt & ignoriert“ (mit Umschalter) und „Manuell benennen“.
     pub(super) fn faces_view(&mut self, ui: &mut egui::Ui) {
         self.hover_face = None;
         self.faces_header(ui);
@@ -38,10 +38,14 @@ impl PhotoApp {
                 format!("Vorschläge prüfen · {}", counts.review),
                 self.face_mode == "review",
             ),
-            (None, format!("Erledigt · {}", confirmed + ignored), done),
+            (
+                None,
+                format!("Bestätigt & ignoriert · {}", confirmed + ignored),
+                done,
+            ),
             (
                 Some("unsuitable"),
-                format!("Ungeeignet · {}", counts.unsuitable()),
+                format!("Manuell benennen · {}", counts.unsuitable()),
                 self.face_mode == "unsuitable",
             ),
         ];
@@ -82,7 +86,7 @@ impl PhotoApp {
         {
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(hint).small().weak());
-                if ui.small_button("Ungeeignete Gesichter ansehen").clicked() {
+                if ui.small_button("Manuell benennen").clicked() {
                     self.set_face_mode("unsuitable");
                 }
             });
@@ -111,8 +115,8 @@ impl PhotoApp {
         }
         let (title, text) = if self.face_mode == "unsuitable" {
             (
-                "Keine ungeeigneten Gesichter.",
-                "Alle offenen Gesichter haben Namensmerkmale und stehen unter Benennen.",
+                "Keine Gesichter zum manuellen Benennen",
+                "Gruppierte Gesichter findest du unter „Benennen“.",
             )
         } else if self.analysing_current_collection() {
             (
@@ -180,10 +184,9 @@ impl PhotoApp {
                 let icons = ui
                     .checkbox(&mut self.settings.tile_icons, "Symbole auf den Gesichtern")
                     .on_hover_text(
-                        "Symbole oben rechts auf jedem Gesicht: Doppelklick auf den \
-                         durchgestrichenen Kreis heißt „nicht interessiert“, auf Kreuz oder \
-                         Haken lehnt ab bzw. bestätigt nur dieses Gesicht; das Fragezeichen \
-                         öffnet die Namensauswahl.",
+                        "Ein Doppelklick auf den durchgestrichenen Kreis ignoriert dieses Gesicht. \
+                         Beim Kreuz lehnt ein Doppelklick den Namen ab, beim Haken bestätigt er ihn. \
+                         Das Fragezeichen öffnet die Namensauswahl.",
                     );
                 if preview.changed() || icons.changed() {
                     self.save();
@@ -786,7 +789,7 @@ impl PhotoApp {
                         if key_hint(reject, top, "N").clicked() {
                             decision = Some(Decision::Reject);
                         }
-                        let ignore = ui.add_enabled(!busy, egui::Button::new("Nicht interessiert"));
+                        let ignore = ui.add_enabled(!busy, egui::Button::new(ignore_group_label(group.len())));
                         if key_hint(ignore, top, "Entf").clicked() {
                             decision = Some(Decision::Ignore);
                         }
@@ -895,7 +898,7 @@ impl PhotoApp {
                         {
                             decision = Some(Decision::Confirm);
                         }
-                        let ignore = ui.add_enabled(!busy, egui::Button::new("Nicht interessiert"));
+                        let ignore = ui.add_enabled(!busy, egui::Button::new(ignore_group_label(group.len())));
                         if key_hint(ignore, top, "Entf").clicked() {
                             decision = Some(Decision::Ignore);
                         }
@@ -1658,7 +1661,7 @@ fn tile_hint(icons: bool, target: Option<&TileTarget>, ignore: bool) -> String {
             });
         }
         if ignore {
-            lines.push("Doppelklick auf den durchgestrichenen Kreis: nicht interessiert");
+            lines.push("Doppelklick auf den durchgestrichenen Kreis: dieses Gesicht ignorieren");
         }
         lines.push("Fragezeichen oben rechts: Namen wählen");
     }
@@ -1685,9 +1688,7 @@ fn tile_icon_hint(icon: TileIcon, target: Option<&TileTarget>) -> String {
     let name = target.map(|t| t.name.as_str()).unwrap_or_default();
     let lift = target.is_some_and(|t| t.lift);
     match icon {
-        TileIcon::Ignore => {
-            "Doppelklick: ein Gesicht, aber nicht interessant (nur dieses ignorieren)".into()
-        }
+        TileIcon::Ignore => "Doppelklick: dieses Gesicht ignorieren".into(),
         TileIcon::IsNot if lift => format!("Doppelklick: Ablehnung „nicht {name}“ aufheben"),
         TileIcon::Is if lift => format!("Doppelklick: das ist doch {name}"),
         TileIcon::IsNot => format!("Doppelklick: das ist nicht {name}"),
@@ -1863,8 +1864,8 @@ fn photo_search_text(source: &str) -> String {
     }
 }
 
-/// Erklärung über dem Reiter „Ungeeignet“.
-const UNSUITABLE_HINT: &str = "Diese Gesichter sind zu klein oder unscharf für Namensvorschläge. \
+/// Erklärung über dem Reiter „Manuell benennen“.
+const UNSUITABLE_HINT: &str = "Für diese Gesichter gibt es hier keine Namensvorschläge. \
      Wähle Gesichter durch Anklicken aus und benenne sie oder markiere sie als „Kein Gesicht“. \
      Rechtsklick öffnet das Foto in der Sammlung.";
 
@@ -2024,12 +2025,20 @@ fn confirmed_note(person: Option<&i64>, people: &[faces::Person]) -> Option<Stri
     Some(format!("bestätigt: {}", person.name))
 }
 
-/// Hinweis auf Gesichter, die zu schlecht für Namensvorschläge sind (`Status::unsuitable`);
-/// daneben steht der Weg in den Reiter „Ungeeignet“.
+/// Hinweis auf ungruppierte Gesichter ohne Namensvorschläge (`Status::unsuitable`).
 fn unnamed_hint(unsuitable: usize) -> Option<String> {
     (unsuitable > 0).then(|| {
-        format!("{unsuitable} weitere Gesichter sind zu klein oder unscharf für Namensvorschläge.")
+        let count = plural(unsuitable, "weiteres Gesicht", "weitere Gesichter");
+        format!("{count} ohne Namensvorschlag")
     })
+}
+
+fn ignore_group_label(count: usize) -> &'static str {
+    if count == 1 {
+        "Gesicht ignorieren"
+    } else {
+        "Ganze Gruppe ignorieren"
+    }
 }
 /// Hinweis des Ordnerfilters auf noch nicht analysierte Fotos des Ordners.
 fn unanalysed_hint(photos: usize) -> String {

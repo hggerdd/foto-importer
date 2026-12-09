@@ -90,7 +90,7 @@ const NAV_MAIN: [(View, &str, &str); 4] = [
     (
         View::People,
         "Personen",
-        "Personen, Beziehungen, Stammbaum, Graph, Zeitreise, Gesichter einer Person und Statistik",
+        "Personen, Beziehungen, Stammbaum, gemeinsame Fotos, Zeitreise, Gesichter einer Person und Statistik",
     ),
 ];
 /// Punkte am unteren Rand der Navigation.
@@ -350,7 +350,7 @@ pub struct PhotoApp {
     /// Reiter der Ansicht „Gesichter“: `unknown`, `review`, `confirmed`, `ignored` oder
     /// `unsuitable`.
     face_mode: String,
-    /// Zuletzt gewählte Seite im Reiter „Erledigt“ (`confirmed` oder `ignored`).
+    /// Zuletzt gewählte Seite in „Bestätigt & ignoriert“ (`confirmed` oder `ignored`).
     done_mode: &'static str,
     /// Ansicht der gewählten Person unter „Personen“.
     person_mode: PersonMode,
@@ -1125,7 +1125,7 @@ impl PhotoApp {
         self.reset_face_page();
         self.refresh_faces();
     }
-    /// Reiter „Erledigt“: zeigt die zuletzt gewählte Seite, „Bestätigt“ oder „Ignoriert“.
+    /// Öffnet die zuletzt gewählte Seite, „Bestätigt“ oder „Ignoriert“.
     fn open_done(&mut self) {
         self.set_face_mode(self.done_mode);
     }
